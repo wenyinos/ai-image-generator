@@ -14,6 +14,12 @@
 
 ## 功能特性
 
+### 2.9.1 新增
+- 百炼图片渠道新增 **qwen-image-2.1-pro** 与 **qwen-image-2.1-turbo**：文生图/图生图（最多 10 张参考图），512²-2048²，支持透明通道；2.1 系列不传 `negative_prompt`
+- 全量核验 AI778 / OpenAI / 百炼 / Agnes / 火山模型可用性，移除 9 个失效模型：`agnes-video-v2.0`、火山即梦视频 3.0 系列（Pro / 720P / 1080P / 运镜）
+- 即梦视频 3.0 下线后不再显示模型入口，空列表显示「暂无可用模型」占位
+- 修正 AI778 模型提示文案中的旧价格与已下架模型
+
 ### 2.9.0 新增
 - AI778 图片按次模型新增 **即梦 5.5**（`doubao-seedream-5-5-261028`，¥0.1216/次起）与 **Muse Image**（`muse-image`，¥0.0367/次起）
 - 按平台实时渠道价刷新 AI778 图片与视频价格，并修正视频分辨率倍率（Vidu Q3 ×2、Vidu Q3 参考生 ×1.5、Pix C1 ×24）
@@ -169,6 +175,8 @@
 | `wan2.6-t2i` | wan | 异步 | 标准 |
 | `qwen-image-3.0-pro` | qwen | 同步 | 复杂版面/密集信息，2K |
 | `qwen-image-3.0` | qwen | 同步 | 文生图、图生图，1K/2K |
+| `qwen-image-2.1-pro` | qwen | 同步 | 速度/效果/成本最均衡，≤10 张参考图，512²-2048²，支持透明通道 |
+| `qwen-image-2.1-turbo` | qwen | 同步 | 系列内性价比最优，≤10 张参考图，512²-2048²，支持透明通道 |
 | `qwen-image-2.0-pro` | qwen | 同步 | 擅长文字渲染 |
 
 **OpenAI (GPT)**：
@@ -266,22 +274,12 @@
 |---|---|
 | `agnes-video-2.5-flash` | 最新快速版，4-12 秒，720P（异步） |
 | `agnes-video-2.5` | 4-12 秒，720P/1080P/1K/2K（异步） |
-| `agnes-video-v2.0` | 文生视频、图生视频（异步） |
 
 ## 支持的即梦视频模型
 
 ### 视频生成（Volcengine）
 
-| 前端模型 ID | 上游 `req_key` | 说明 |
-|---|---|---|
-| `jimeng-v3.0-t2v-1080p` | `jimeng_t2v_v30_1080p` | 文生视频 1080P |
-| `jimeng-v3.0-t2v` | `jimeng_t2v_v30` | 文生视频 720P |
-| `jimeng-v3.0-i2v-first-1080p` | `jimeng_i2v_first_v30_1080` | 图生视频首帧 1080P |
-| `jimeng-v3.0-i2v-tail-1080p` | `jimeng_i2v_first_tail_v30_1080` | 图生视频首尾帧 1080P |
-| `jimeng-v3.0-i2v-first` | `jimeng_i2v_first_v30` | 图生视频首帧 720P |
-| `jimeng-v3.0-i2v-tail` | `jimeng_i2v_first_tail_v30` | 图生视频首尾帧 720P |
-| `jimeng-v3.0-pro` | `jimeng_ti2v_v30_pro` | Pro 模式（文/图生视频） |
-| `jimeng-v3.0-recamera` | `jimeng_i2v_recamera_v30` | 运镜模板（11种运镜效果） |
+即梦视频 3.0 系列（Pro / 720P / 1080P / 运镜）官方已标注「下线中」，不再提供入口。
 
 ### 动作模仿（Volcengine）
 

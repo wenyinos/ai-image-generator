@@ -14,6 +14,12 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 
 ## Features
 
+### New in 2.9.1
+- Added **qwen-image-2.1-pro** and **qwen-image-2.1-turbo** to the DashScope image provider: text-to-image / image-to-image (up to 10 refs), 512²-2048², transparent output; the 2.1 series does not accept `negative_prompt`
+- Audited AI778 / OpenAI / DashScope / Agnes / Volcengine model availability and removed 9 retired models: `agnes-video-v2.0` and the Jimeng Video 3.0 series (Pro / 720P / 1080P / camera movement)
+- Jimeng Video 3.0 entries are no longer offered after the official retirement; empty model lists now show a "no models available" placeholder
+- Fixed stale prices and removed retired models in AI778 model hints
+
 ### New in 2.9.0
 - Added **Seedream 5.5** (`doubao-seedream-5-5-261028`, from ¥0.1216/call) and **Muse Image** (`muse-image`, from ¥0.0367/call) to AI778 per-call image models
 - Refreshed AI778 image and video pricing from live channels; corrected resolution multipliers (Vidu Q3 ×2, Vidu Q3 reference ×1.5, Pix C1 ×24)
@@ -169,6 +175,8 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 | `wan2.6-t2i` | wan | async | Standard |
 | `qwen-image-3.0-pro` | qwen | sync | Complex layouts, dense info, 2K |
 | `qwen-image-3.0` | qwen | sync | Text & image-to-image, 1K/2K |
+| `qwen-image-2.1-pro` | qwen | sync | Balanced speed/quality/cost, up to 10 refs, 512²-2048², transparent output |
+| `qwen-image-2.1-turbo` | qwen | sync | Best value in the series, up to 10 refs, 512²-2048², transparent output |
 | `qwen-image-2.0-pro` | qwen | sync | Text rendering |
 
 **OpenAI (GPT)**:
@@ -266,22 +274,12 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 |---|---|
 | `agnes-video-2.5-flash` | Latest fast model, 4-12s, 720P (async) |
 | `agnes-video-2.5` | 4-12s, 720P/1080P/1K/2K (async) |
-| `agnes-video-v2.0` | Text-to-video, image-to-video (async) |
 
 ## Supported Jimeng Video Models
 
 ### Video Generation (Volcengine)
 
-| UI Model ID | Upstream `req_key` | Notes |
-|---|---|---|
-| `jimeng-v3.0-t2v-1080p` | `jimeng_t2v_v30_1080p` | Text-to-video 1080P |
-| `jimeng-v3.0-t2v` | `jimeng_t2v_v30` | Text-to-video 720P |
-| `jimeng-v3.0-i2v-first-1080p` | `jimeng_i2v_first_v30_1080` | Image-to-video first frame 1080P |
-| `jimeng-v3.0-i2v-tail-1080p` | `jimeng_i2v_first_tail_v30_1080` | Image-to-video first+last frame 1080P |
-| `jimeng-v3.0-i2v-first` | `jimeng_i2v_first_v30` | Image-to-video first frame 720P |
-| `jimeng-v3.0-i2v-tail` | `jimeng_i2v_first_tail_v30` | Image-to-video first+last frame 720P |
-| `jimeng-v3.0-pro` | `jimeng_ti2v_v30_pro` | Pro mode (text/image-to-video) |
-| `jimeng-v3.0-recamera` | `jimeng_i2v_recamera_v30` | Camera movement templates (11 templates) |
+Jimeng Video 3.0 series (Pro / 720P / 1080P / camera movement) is marked "being retired" by the official docs and is no longer offered.
 
 ### Motion Imitation (Volcengine)
 

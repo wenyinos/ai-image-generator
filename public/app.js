@@ -236,6 +236,8 @@ const MODELS_T2I = {
     { group: '💬 千问 Qwen-Image', options: [
       { value: 'qwen-image-3.0-pro', label: 'qwen-image-3.0-pro (最强)' },
       { value: 'qwen-image-3.0', label: 'qwen-image-3.0' },
+      { value: 'qwen-image-2.1-pro', label: 'qwen-image-2.1-pro (均衡)' },
+      { value: 'qwen-image-2.1-turbo', label: 'qwen-image-2.1-turbo (性价比)' },
       { value: 'qwen-image-2.0-pro', label: 'qwen-image-2.0-pro (擅长文字)' },
     ] },
     { group: '⭐ 万相 2.7 (最新)', options: [
@@ -369,22 +371,23 @@ const T2I_MODEL_HINTS = {
   'wan2.6-image': '万相2.6：支持图文混排输入，适合需要文字渲染的场景。',
   'wan2.6-t2i': '万相2.6标准版：基础文生图能力。',
   'qwen-image-2.0-pro': '千问图片2.0 Pro：擅长文字渲染，支持中英文。',
+  'qwen-image-2.1-pro': '千问图片2.1 Pro：速度/效果/成本最均衡，图生图最多 10 张参考图，支持透明通道。',
+  'qwen-image-2.1-turbo': '千问图片2.1 Turbo：极致性价比，图生图最多 10 张参考图，支持透明通道。',
   'qwen-image-3.0': '千问图片3.0：支持图文指令，10px小字、12国语言清晰渲染，1K/2K。',
   'qwen-image-3.0-pro': '千问图片3.0 Pro：最强版，复杂版面/密集信息/微细节，支持2K。',
   'gpt-image-2': 'GPT Image 2：OpenAI 图像模型，支持文生图和图生图编辑。',
   'image2.5': 'GPT Image 2.5：支持 1K/2K 分辨率，兼顾质量与速度。',
-  'tt-image-2.5': 'AI778 按次：¥0.024/次起，标准版/增强版，1K-4K，支持透明背景。',
-  'tt-image-2': 'AI778 按次：¥0.0349/次起，旗舰图像模型，文生图+图片编辑。',
-  'tt-image-2.6': 'AI778 按次：¥0.0167/次起，支持 SVG 矢量图与 GIF 小动图。',
-  'banana-2.1': 'AI778 按次：¥0.0797/次起，1K/2K/4K，最多 14 张参考图，联网搜索生图。',
+  'tt-image-2.5': 'AI778 按次：¥0.0234/次起，标准版/增强版，1K-4K，支持透明背景。',
+  'tt-image-2': 'AI778 按次：¥0.0304/次起，旗舰图像模型，文生图+图片编辑。',
+  'tt-image-2.6': 'AI778 按次：¥0.0234/次起，支持 SVG 矢量图与 GIF 小动图。',
+  'muse-image': 'AI778 按次：¥0.0367/次起，16 种画幅，1K/2K 同价，最多 10 张参考图。',
+  'banana-2.1': 'AI778 按次：¥0.1169/次起，1K/2K/4K，最多 14 张参考图，联网搜索生图。',
   'banana-pro': 'AI778 按次：¥0.1275/次起，专业旗舰，最高 4K，多语言海报与复杂排版。',
   'banana-2': 'AI778 按次：¥0.1063/次起，高速版，最高 4K，最多 14 张参考图。',
+  'doubao-seedream-5-5-261028': 'AI778 按次：¥0.1216/次起，即梦 5.5，最多 10 张参考图，1K/1.5K/2K。',
   'doubao-seedream-5-0-pro-260628': 'AI778 按次：¥0.2732/次起，即梦 5.0 Pro，最多 10 张参考图，1K/2K。',
-  'gk-image-2.0': 'AI778 按次：¥0.3491/次起，写实质感与人物一致性，1K/2K。',
+  'gk-image-2.0': 'AI778 按次：¥0.2505/次起，写实质感与人物一致性，1K/2K。',
   'mj_imagine': 'AI778 按次：¥0.425/次起，Midjourney，电影级审美，原生 2K。',
-  'vidu-image-2': 'AI778 按次：¥0.2561/次起，最多 7 张参考图，1K/2K/3K。',
-  'doubao-seedream-5-0-260128': 'AI778 按次：¥0.334/次起，即梦 5.0，深度思考与联网搜索生图。',
-  'doubao-seedream-4-5-251128': 'AI778 按次：¥0.3795/次起，即梦 4.5，最高 4K，高密度文字渲染。',
   'kling-v3-omni': 'AI778 按次：¥0.1822/次起，可灵 V3 Omni，支持多图参考与 4K。',
   'kling-v3': 'AI778 按次：¥0.1822/次起，可灵 V3，文生图+单图参考图生图。',
   'jimeng-3.0': '即梦文生图3.0：基础文生图。',
@@ -412,31 +415,18 @@ const VIDEO_MODEL_HINTS = {
   'wan2.7-videoedit': '万相2.7 视频编辑：上传视频+参考图，用文字指令编辑视频元素。',
   'wan3.0-video': '万相3.0 视频：all-in-one，支持文/图生视频、参考、编辑、复刻、驱动，最长30秒。',
   'wan3.0-video-prime': '万相3.0 视频高速版：能力对齐 wan3.0-video，支持文/图生视频、视频生视频，最长30秒，端到端速度显著提升。',
-  'jimeng-v3.0-t2v-1080p': '即梦视频3.0 文生视频1080P：高质量文生视频。',
-  'jimeng-v3.0-t2v': '即梦视频3.0 文生视频720P。',
-  'jimeng-v3.0-pro': '即梦视频3.0 Pro：文/图生视频，综合能力最强。',
-  'jimeng-v3.0-i2v-first-1080p': '即梦视频3.0 图生视频首帧1080P。',
-  'jimeng-v3.0-i2v-tail-1080p': '即梦视频3.0 图生视频首尾帧1080P。',
-  'jimeng-v3.0-i2v-first': '即梦视频3.0 图生视频首帧720P。',
-  'jimeng-v3.0-i2v-tail': '即梦视频3.0 图生视频首尾帧720P。',
-  'jimeng-v3.0-recamera': '即梦视频3.0 运镜模板：上传图片+选择运镜模板+强度，生成运镜视频。',
   'jimeng-video-translate': '视频翻译2.0：上传视频URL，选择源语言和目标语言，保留口型和声音翻译。',
   'jimeng-motion-2.0': '动作模仿2.0：支持多人、非真人，上传人物图+模板视频。',
   'jimeng-motion-1.0': '动作模仿1.0：单人动作模仿。',
-  'agnes-video-v2.0': 'Agnes Video V2.0：支持文生视频和图生视频。',
   'agnes-video-2.5': 'Agnes Video 2.5：新一代模型，支持 4-12 秒、720P-2K、多宽高比。',
   'agnes-video-2.5-flash': 'Agnes Video 2.5 Flash：新一代快速版，720P 输出。',
-  'vo3.1': 'AI778 按次：¥0.2189/条起；分辨率不影响价格。',
-  'gk-video-3': 'AI778 按次：¥0.2732/条起；分辨率不影响价格。',
-  'omni-1.1': 'AI778 按次：¥0.2733/条起；分辨率倍率 720P×1 / 1080P×1.6667 / 4K×2.5。',
-  'viduq3': 'AI778 按次：¥0.3029/条起；分辨率倍率 540P×1 / 720P×1.5~1.875 / 1080P×1.8~2。',
-  'omni-flash': 'AI778 按次：¥0.3643/条起；分辨率不影响价格（当前无活跃渠道）。',
+  'vo3.1': 'AI778 按次：¥0.3795/条起；分辨率不影响价格。',
+  'viduq3': 'AI778 按次：¥0.3029/条起；分辨率倍率 540P×1 / 720P×1.66 / 1080P×2。',
   'wan2.6-cankaosheng': 'AI778 按次：¥0.4144/条起；1080P 倍率 ×1.6667。',
   'wan2.6-shouzheng': 'AI778 按次：¥0.4782/条起；1080P 倍率 ×1.6667。',
-  'viduq3-cankaosheng': 'AI778 按次：¥0.5222/条起；分辨率倍率 540P×0.5~1 / 720P×1~2 / 1080P×1.5~2.5。',
-  'video-enhance': 'AI778 按次：¥0.5951/条起；分辨率不影响价格（当前无活跃渠道）。',
-  'pixverse-c1-cankaosheng': 'AI778 按次：¥0.6912/条起；分辨率倍率 360P×8~24 / 540P×10~30 / 720P×13~39 / 1080P×24~71（基础价按最低档折算，实际以起价为准）。',
-  'pixverse-c1-shouweizhen': 'AI778 按次：¥0.6912/条起；分辨率倍率 360P×8~24 / 540P×10~30 / 720P×13~39 / 1080P×24~71（基础价按最低档折算，实际以起价为准）。',
+  'viduq3-cankaosheng': 'AI778 按次：¥0.5222/条起；分辨率倍率 540P×0.5 / 720P×1 / 1080P×1.5。',
+  'pixverse-c1-cankaosheng': 'AI778 按次：¥0.6912/条起；分辨率倍率 360P×8 / 540P×10 / 720P×13 / 1080P×24（基础价按最低档折算，实际以起价为准）。',
+  'pixverse-c1-shouweizhen': 'AI778 按次：¥0.6912/条起；分辨率倍率 360P×8 / 540P×10 / 720P×13 / 1080P×24（基础价按最低档折算，实际以起价为准）。',
   'omni_flash-10s-fl': 'AI778 按次：¥0.7742/条起；分辨率不影响价格。',
   'omni_flash-10s': 'AI778 按次：¥0.7742/条起；分辨率不影响价格。',
   'viduq2-cankaosheng': 'AI778 按次：¥0.9138/条起；分辨率倍率 540P/720P×1 / 1080P×2。',
@@ -447,7 +437,6 @@ const VIDEO_MODEL_HINTS = {
   'kling-v3-omni-shouweizhen': 'AI778 按次：¥3.0345/条起；分辨率不影响价格。',
   'kling-v3-video': 'AI778 按次：¥3.414/条起；分辨率不影响价格。',
   'seedance-2.0-anci': 'AI778 按次：¥5.8443/条起；分辨率不影响价格（一口价按条）。',
-  'seedance-2.5-anci': 'AI778 按次：¥12.5235/条起；分辨率不影响价格（一口价按条）。',
 };
 
 const VIDEO_MODELS = {
@@ -478,20 +467,10 @@ const VIDEO_MODELS = {
 };
 
 // 即梦视频模型列表（按模式区分）
+// 即梦视频 3.0 系列（Pro / 720P / 1080P / 运镜）已被官方标注「下线中」，入口不再提供
 const JIMENG_VIDEO_MODELS = {
-  text2video: [
-    { value: 'jimeng-v3.0-t2v-1080p', label: '即梦视频3.0-文生视频1080P' },
-    { value: 'jimeng-v3.0-t2v', label: '即梦视频3.0-文生视频720P' },
-    { value: 'jimeng-v3.0-pro', label: '即梦视频3.0 Pro（文/图生视频）' },
-  ],
-  image2video: [
-    { value: 'jimeng-v3.0-pro', label: '即梦视频3.0 Pro（文/图生视频）' },
-    { value: 'jimeng-v3.0-i2v-first-1080p', label: '即梦视频3.0-图生视频首帧1080P' },
-    { value: 'jimeng-v3.0-i2v-tail-1080p', label: '即梦视频3.0-图生视频首尾帧1080P' },
-    { value: 'jimeng-v3.0-i2v-first', label: '即梦视频3.0-图生视频首帧720P' },
-    { value: 'jimeng-v3.0-i2v-tail', label: '即梦视频3.0-图生视频首尾帧720P' },
-    { value: 'jimeng-v3.0-recamera', label: '即梦视频3.0-运镜模板' },
-  ],
+  text2video: [],
+  image2video: [],
 };
 
 // 即梦动作模仿模型列表
@@ -536,6 +515,8 @@ const MODEL_SIZES = {
   'wan2.6-t2i': ['1280*1280', '1104*1472', '1472*1104', '960*1696', '1696*960'],
   // 千问 Qwen-Image
   'qwen-image-2.0-pro': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
+  'qwen-image-2.1-pro': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
+  'qwen-image-2.1-turbo': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
   'qwen-image-3.0': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
   'qwen-image-3.0-pro': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
   // Agnes (档位式)
@@ -553,6 +534,8 @@ const MODEL_SIZES = {
 };
 
 const MODEL_SIZES_I2I = {
+  'qwen-image-2.1-pro': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
+  'qwen-image-2.1-turbo': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
   'qwen-image-3.0': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
   'qwen-image-3.0-pro': ['1024*1024', '2048*2048', '1664*928', '928*1664', '1472*1104', '1104*1472'],
   'wan2.7-image-pro': ['1K', '2K'],
@@ -601,6 +584,7 @@ function renderModelOptions(selectElement, groups, selectedValue) {
   selectElement.innerHTML = '';
   if (!Array.isArray(groups)) return;
   groups.forEach((group) => {
+    if (!Array.isArray(group.options) || group.options.length === 0) return;
     const optgroup = document.createElement('optgroup');
     optgroup.label = group.group;
     group.options.forEach((item) => {
@@ -613,6 +597,13 @@ function renderModelOptions(selectElement, groups, selectedValue) {
   });
 
   const availableValues = groups.flatMap(group => group.options.map(option => option.value));
+  if (availableValues.length === 0) {
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '暂无可用模型';
+    placeholder.disabled = true;
+    selectElement.appendChild(placeholder);
+  }
   if (selectedValue && availableValues.includes(selectedValue)) {
     selectElement.value = selectedValue;
   }
@@ -641,7 +632,6 @@ function renderVideoModelOptions() {
     renderModelOptions(videoModelSelect, [{ group: 'Agnes AI 视频模型', options: [
       { value: 'agnes-video-2.5-flash', label: 'Agnes Video 2.5 Flash (最新)' },
       { value: 'agnes-video-2.5', label: 'Agnes Video 2.5' },
-      { value: 'agnes-video-v2.0', label: 'Agnes Video V2.0' },
     ] }], savedModel);
   } else if (provider === 'ai778') {
     renderModelOptions(videoModelSelect, [{ group: 'AI778 视频（按次计费）', options: AI778_VIDEO_MODELS }], savedModel);
@@ -1258,7 +1248,6 @@ function updateVideoProviderState() {
     renderModelOptions(videoModelSelect, [{ group: 'Agnes AI 视频模型', options: [
       { value: 'agnes-video-2.5-flash', label: 'Agnes Video 2.5 Flash (最新)' },
       { value: 'agnes-video-2.5', label: 'Agnes Video 2.5' },
-      { value: 'agnes-video-v2.0', label: 'Agnes Video V2.0' },
     ] }], savedModel);
   } else if (provider === 'ai778') {
     renderModelOptions(videoModelSelect, [{ group: 'AI778 视频（按次计费）', options: AI778_VIDEO_MODELS }], savedModel);
@@ -2704,9 +2693,7 @@ if (generateBtnVideo) {
       negative_prompt: negativePrompt.value.trim() || undefined,
       prompt_extend: promptExtend.checked,
       watermark: watermarkToggle.checked,
-      frames: provider === 'volcengine' ? (parseInt(videoDuration.value, 10) === 10 ? 241 : 121)
-        : (provider === 'agnes' && model === 'agnes-video-v2.0') ? ({ 5: 121, 10: 241, 15: 361 })[parseInt(videoDuration.value, 10)] || 121
-        : undefined,
+      frames: provider === 'volcengine' ? (parseInt(videoDuration.value, 10) === 10 ? 241 : 121) : undefined,
       aspect_ratio: provider === 'volcengine' && mode === 'text2video' ? videoRatio.value : undefined,
       template_id: isRecameraModel && recameraTemplate ? recameraTemplate.value : undefined,
       camera_strength: isRecameraModel && recameraStrength ? recameraStrength.value : undefined,
