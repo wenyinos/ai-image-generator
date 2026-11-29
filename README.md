@@ -15,7 +15,7 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 ## Features
 
 ### New in 2.9.1
-- Added **qwen-image-2.1-pro** and **qwen-image-2.1-turbo** to the DashScope image provider: text-to-image / image-to-image (up to 10 refs), 512²-2048², transparent output; the 2.1 series does not accept `negative_prompt`
+- Added **qwen-image-2.1-pro** and **qwen-image-2.1-turbo** to the DashScope image provider: text-to-image / image-to-image (up to 10 refs), 512²-2048², transparent output; the 2.1 series does not accept `negative_prompt`; both models are selectable in the text-to-image and image-to-image pickers
 - Audited AI778 / OpenAI / DashScope / Agnes / Volcengine model availability and removed 9 retired models: `agnes-video-v2.0` and the Jimeng Video 3.0 series (Pro / 720P / 1080P / camera movement)
 - Jimeng Video 3.0 entries are no longer offered after the official retirement; empty model lists now show a "no models available" placeholder
 - Fixed stale prices and removed retired models in AI778 model hints

@@ -296,6 +296,8 @@ const MODELS_I2I = {
     { group: '💬 千问 Qwen-Image', options: [
       { value: 'qwen-image-3.0-pro', label: 'qwen-image-3.0-pro (最强)' },
       { value: 'qwen-image-3.0', label: 'qwen-image-3.0' },
+      { value: 'qwen-image-2.1-pro', label: 'qwen-image-2.1-pro (均衡)' },
+      { value: 'qwen-image-2.1-turbo', label: 'qwen-image-2.1-turbo (性价比)' },
     ] },
     { group: '⭐ 万相 2.7 (推荐)', options: [
       { value: 'wan2.7-image', label: 'wan2.7-image (快速)' },
