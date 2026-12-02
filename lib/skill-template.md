@@ -36,24 +36,27 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "X-Access-Key: $ACCESS_KEY" "$BASE/"
 # 200 = OK; 401 = wrong/missing key; 302 = key missing
 ```
 
-### 0.2 Provider API keys (required by generation endpoints)
+### 0.2 Provider API keys (configured on the site, not per call)
 
-Generation endpoints accept `apiKey` in the request body; it may be omitted when the server already has the matching environment variable. Resolution order:
+**Do not send `apiKey` on every request.** Keys are configured once on the deployment, in either of these ways:
 
-1. `API_KEY` in the project-root `.env` (generic, if present)
-2. Per-provider variables in `.env`:
+1. **Web UI**: the site's Settings page — keys are encrypted and stored on the server, scoped to the access key used to sign in. Agents presenting the same `X-Access-Key` share those keys.
+2. **Server-side**: the server's `.env` or environment variables (fallback shared by all users).
+
+The server resolves the key as: request body `apiKey` (if present) → the key stored for the current access key → `.env` / environment variable. So when the site has a key configured, **omit `apiKey` entirely** and the call just works.
+
+Provider variables:
 
 | provider | Environment variables | Notes |
 |---|---|---|
 | `dashscope` | `DASHSCOPE_API_KEY` | Alibaba Cloud Model Studio (Bailian) |
 | `ai778` | `AI778_API_KEY` | per-call image / video |
-| `teleai` | `TELEAI_API_KEY` + `TELEAI_APP_ID` | pass App ID as `appId` (optional) |
+| `teleai` | `TELEAI_API_KEY` + `TELEAI_APP_ID` | App ID is optional when not configured |
 | `openai` | `OPENAI_API_KEY` | GPT Image |
 | `agnes` | `AGNES_API_KEY` | Agnes AI |
-| `volcengine` | `VOLCENGINE_ACCESS_KEY` + `VOLCENGINE_SECRET_KEY` | pass `apiKey: "AK:SK"` |
+| `volcengine` | `VOLCENGINE_ACCESS_KEY` + `VOLCENGINE_SECRET_KEY` | no `apiKey` needed when set |
 
-3. Otherwise, **ask the user for the key of the provider in use**, use it only in the request body, and never persist it
-4. If the user supplies a single generic key, use it for the provider they name; ask when unclear
+Only when the server has no key for that provider (the API responds with “请提供 API Key” / “please provide an API Key”), **ask the user in the conversation**, pass it as `apiKey` for that request only, and never persist it.
 
 ### 0.3 Environment variables used below
 
@@ -95,7 +98,6 @@ curl -s "$BASE/api/generate-image" \
   -H "Content-Type: application/json" \
   -d '{
     "provider": "dashscope",
-    "apiKey": "'"$DASHSCOPE_API_KEY"'",
     "model": "qwen-image-2.1-pro",
     "prompt": "An orange cat basking on a windowsill, warm and cozy",
     "parameters": { "n": 1, "size": "1024*1024", "ratio": "1:1" }
@@ -133,7 +135,7 @@ Add `"progressMode": true` to switch Bailian async-capable models (`qwen-image-3
 ```bash
 curl -s "$BASE/api/dashscope-task-status" \
   -H "X-Access-Key: $ACCESS_KEY" -H "Content-Type: application/json" \
-  -d '{"apiKey":"'"$DASHSCOPE_API_KEY"'","taskId":"<taskId>","resultType":"image"}'
+  -d '{"taskId":"<taskId>","resultType":"image"}'
 ```
 
 ## 4. Image-to-image
@@ -142,7 +144,6 @@ curl -s "$BASE/api/dashscope-task-status" \
 curl -s "$BASE/api/image-to-image" \
   -H "X-Access-Key: $ACCESS_KEY" \
   -F "provider=ai778" \
-  -F "apiKey=$AI778_API_KEY" \
   -F "model=tt-image-2.5" \
   -F "prompt=Replace the background with a seaside sunset" \
   -F "image=@/path/to/input.png" \
@@ -167,7 +168,6 @@ Common flow: submit → receive `taskId` → poll.
 ```bash
 curl -s "$BASE/api/generate-video" \
   -H "X-Access-Key: $ACCESS_KEY" \
-  -F "apiKey=$DASHSCOPE_API_KEY" \
   -F "model=wan2.7-t2v" -F "mode=text2video" \
   -F "prompt=Cinematic shot of a kitten running in moonlight" \
   -F 'parameters={"duration":5,"resolution":"720P","ratio":"16:9"}'
@@ -186,7 +186,6 @@ curl -s "$BASE/api/generate-video" \
 # Motion imitation 2.0
 curl -s "$BASE/api/jimeng-motion" \
   -H "X-Access-Key: $ACCESS_KEY" \
-  -F "apiKey=$VOLCENGINE_ACCESS_KEY:$VOLCENGINE_SECRET_KEY" \
   -F "model=jimeng-motion-2.0" \
   -F "motionImage=@person.png" -F "motionVideo=@template.mp4"
 ```
@@ -196,18 +195,17 @@ curl -s "$BASE/api/jimeng-motion" \
 ```bash
 # Agnes
 curl -s "$BASE/api/agnes-video" -H "X-Access-Key: $ACCESS_KEY" \
-  -F "apiKey=$AGNES_API_KEY" -F "model=agnes-video-2.5" \
+  -F "model=agnes-video-2.5" \
   -F "prompt=A corgi running on the beach" \
   -F 'parameters={"duration":5,"resolution":"720P","ratio":"16:9"}'
 
 # AI778 (per-call; parameters from /api/ai778-model-specs)
 curl -s "$BASE/api/ai778-video" -H "X-Access-Key: $ACCESS_KEY" \
-  -F "apiKey=$AI778_API_KEY" -F "model=vo3.1" \
+  -F "model=vo3.1" \
   -F "prompt=Aerial view of a city at night" -F 'parameters={"ai778Params":{"duration":"5"}}'
 
 # TeleAI
 curl -s "$BASE/api/teleai-video" -H "X-Access-Key: $ACCESS_KEY" \
-  -F "apiKey=$TELEAI_API_KEY" -F "appId=$TELEAI_APP_ID" \
   -F "model=Xing-Video2.0" -F "mode=image2video" \
   -F "firstFrame=@start.png" \
   -F 'parameters={"resolution":"720P","duration":5}'
@@ -218,7 +216,7 @@ curl -s "$BASE/api/teleai-video" -H "X-Access-Key: $ACCESS_KEY" \
 ```bash
 curl -s "$BASE/api/ai778-task-status" -H "X-Access-Key: $ACCESS_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"apiKey":"'"$AI778_API_KEY"'","taskId":"<taskId>","model":"vo3.1"}'
+  -d '{"taskId":"<taskId>","model":"vo3.1"}'
 ```
 
 | Submit endpoint | Status endpoint |
@@ -231,7 +229,7 @@ curl -s "$BASE/api/ai778-task-status" -H "X-Access-Key: $ACCESS_KEY" \
 
 `taskStatus`: `PENDING` / `RUNNING` / `SUCCEEDED` / `FAILED` / `CANCELED`. Successful responses include `videoUrl` (or `imageUrls` for image tasks).
 
-## 6. Jimeng image tools (require `AK:SK`)
+## 6. Jimeng image tools (Volcengine credentials)
 
 | Endpoint | Upload fields | Other fields |
 |---|---|---|
@@ -244,12 +242,11 @@ curl -s "$BASE/api/ai778-task-status" -H "X-Access-Key: $ACCESS_KEY" \
 | `POST /api/volcengine-video-translate` (video translation) | — (JSON) | `videoUrl` (required), `srcLanguage`, `targetLanguage` |
 | `POST /api/jimeng-motion` (motion imitation) | `motionImage`, `motionVideo` | `model` (`jimeng-motion-2.0` / `jimeng-motion-1.0`) |
 
-Common: pass `apiKey` as `AK:SK`. Upload endpoints also accept public URLs via `imageUrl` / `imageUrls` instead of files. Example:
+Common: when the server has no `VOLCENGINE_ACCESS_KEY` / `VOLCENGINE_SECRET_KEY` configured, pass `apiKey` as `AK:SK`. Upload endpoints also accept public URLs via `imageUrl` / `imageUrls` instead of files. Example:
 
 ```bash
 curl -s "$BASE/api/volcengine-seededit" \
   -H "X-Access-Key: $ACCESS_KEY" \
-  -F "apiKey=$VOLCENGINE_ACCESS_KEY:$VOLCENGINE_SECRET_KEY" \
   -F "image=@photo.png" -F "prompt=Change the background to snowy mountains"
 ```
 
@@ -259,8 +256,8 @@ curl -s "$BASE/api/volcengine-seededit" \
 # All AI778 model parameter enums and required defaults (no provider key needed)
 curl -s "$BASE/api/ai778-model-specs" -H "X-Access-Key: $ACCESS_KEY"
 
-# DashScope video model list (requires a provider key)
-curl -s "$BASE/api/video-models?apiKey=$DASHSCOPE_API_KEY" -H "X-Access-Key: $ACCESS_KEY"
+# DashScope video model list (falls back to the built-in list when no key is configured)
+curl -s "$BASE/api/video-models" -H "X-Access-Key: $ACCESS_KEY"
 ```
 
 Look up models and parameters before generating; do not guess model IDs or field names.

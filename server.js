@@ -12,8 +12,9 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs/promises');
 
-const { PORT, DEBUG, PUBLIC_DIR, UPLOADS_DIR, UPLOAD_FILE_CLEANUP_DELAY_MS, TRUST_PROXY, FRONTEND_ACCESS_CONTROL_ENABLED, FRONTEND_ACCESS_KEY } = require('./lib/config');
-const { createRateLimiter, isAccessAuthorized, setAccessCookie, clearAccessCookie, checkAccessAuthThrottle, markAccessAuthFailure, clearAccessAuthFailure } = require('./lib/middleware');
+const { PORT, DEBUG, PUBLIC_DIR, UPLOADS_DIR, UPLOAD_FILE_CLEANUP_DELAY_MS, TRUST_PROXY, FRONTEND_ACCESS_CONTROL_ENABLED, FRONTEND_ACCESS_KEY, FRONTEND_ACCESS_KEYS } = require('./lib/config');
+const { createRateLimiter, isAccessAuthorized, resolveAccess, setAccessCookie, clearAccessCookie, checkAccessAuthThrottle, markAccessAuthFailure, clearAccessAuthFailure } = require('./lib/middleware');
+const { runWithUser } = require('./lib/credential-store');
 const crypto = require('crypto');
 
 const app = express();
@@ -177,7 +178,7 @@ window.location.href='/';
 
 // 访问控制 API
 app.post('/api/access-auth', (req, res) => {
-  if (!FRONTEND_ACCESS_CONTROL_ENABLED || !FRONTEND_ACCESS_KEY) {
+  if (!FRONTEND_ACCESS_CONTROL_ENABLED || FRONTEND_ACCESS_KEYS.length === 0) {
     return res.json({ ok: true, enabled: false });
   }
   const throttle = checkAccessAuthThrottle(req);
@@ -186,7 +187,7 @@ app.post('/api/access-auth', (req, res) => {
     return res.status(429).json({ error: `尝试次数过多，请 ${throttle.retryAfterSec} 秒后再试` });
   }
   const input = typeof req.body?.accessKey === 'string' ? req.body.accessKey.trim() : '';
-  if (!input || input !== FRONTEND_ACCESS_KEY) {
+  if (!input || !FRONTEND_ACCESS_KEYS.includes(input)) {
     const state = markAccessAuthFailure(req);
     const now = Date.now();
     if (state.lockUntil && state.lockUntil > now) {
@@ -197,7 +198,7 @@ app.post('/api/access-auth', (req, res) => {
     return res.status(401).json({ error: '访问密钥错误' });
   }
   clearAccessAuthFailure(req);
-  setAccessCookie(res);
+  setAccessCookie(res, input);
   return res.json({ ok: true });
 });
 
@@ -208,14 +209,18 @@ app.post('/api/access-logout', (req, res) => {
 
 // 访问控制中间件
 app.use((req, res, next) => {
-  if (!FRONTEND_ACCESS_CONTROL_ENABLED || !FRONTEND_ACCESS_KEY) return next();
-  if (req.path === '/unlock' || req.path === '/api/access-auth' || req.path === '/api/access-logout') return next();
-  if (req.path.startsWith('/uploads/') || req.path.startsWith('/vendor/') || req.path.startsWith('/css/') || req.path.startsWith('/js/') || req.path.startsWith('/favicon/')) return next();
-  if (isAccessAuthorized(req)) return next();
-  if (req.path.startsWith('/api/')) {
-    return res.status(401).json({ error: '未授权：需要访问密钥' });
+  const access = resolveAccess(req);
+  const exempt = req.path === '/unlock' || req.path === '/api/access-auth' || req.path === '/api/access-logout'
+    || req.path.startsWith('/uploads/') || req.path.startsWith('/vendor/') || req.path.startsWith('/css/')
+    || req.path.startsWith('/js/') || req.path.startsWith('/favicon/');
+  if (access.requiresAuth && !access.authorized && !exempt) {
+    if (req.path.startsWith('/api/')) {
+      return res.status(401).json({ error: '未授权：需要访问密钥' });
+    }
+    return res.redirect('/unlock');
   }
-  return res.redirect('/unlock');
+  // 凭据按访问密钥隔离：后续处理在对应用户上下文中执行
+  return runWithUser(access.userId, next);
 });
 
 // 工具调用 Skill：按当前部署地址动态生成（访问控制支持 X-Access-Key / accessKey 参数）

@@ -14,6 +14,13 @@
 
 ## 功能特性
 
+### 2.11.0 新增
+- 设置页 API Key 改为**加密存储到 SQLite**（AES-256-GCM），不再保存在浏览器 localStorage
+- 支持**简易多用户**：`FRONTEND_ACCESS_KEYS` 可配置多个访问密钥，每个密钥对应一套独立凭据，互不可见
+- Key 解析顺序：请求体 → 当前访问密钥的加密凭据 → 服务端环境变量；Agent 调用无需逐次传入 API Key
+- 升级后首次打开页面会**自动迁移**本地 Key 到服务端，全部成功后才清除本地副本
+- 新增可选 `CREDENTIAL_ENCRYPTION_KEY`；未配置时自动生成 `data/credential-key`（权限 600），该文件丢失后已保存的 Key 无法解密
+
 ### 2.10.1 新增
 - 新增**工具调用 Skill（英文版）**：覆盖文生图、图生图、视频生成、即梦图片工具、任务查询与模型查询，可在「设置」页下载（`/skills/ai-image-generator-skill.md`）
 - Skill 下载内容**按当前部署地址动态生成**（`{{BASE_URL}}` 占位符在请求时替换），无需手动修改站点地址
@@ -105,7 +112,7 @@
 - 宽屏表单双列布局与适宽按钮，移动端自适应边距；刷新页面保持上次使用的标签页
 
 ### 设置页与统一凭证（2.0 新增）
-- 顶部新增"设置"页：按提供商（DashScope / OpenAI / Agnes / AI778 / 火山 AK+SK）集中配置 API Key
+- 顶部新增"设置"页：按提供商（DashScope / OpenAI / Agnes / AI778 / 电信星辰AI / 火山 AK+SK）集中配置 API Key；API Key 加密保存到服务端（按访问密钥隔离）
 - 文生图、图生图、视频生成**共用同一套 Key**，输入即自动保存到浏览器本地
 - 旧版按模式拆分的 Key 存储自动迁移，无感升级
 - Key 留空时仍回退服务端 `.env` 环境变量（原有通道不变）
@@ -432,6 +439,8 @@ Provider 凭证：
 前端访问控制：
 - `FRONTEND_ACCESS_CONTROL_ENABLED`（`true/1` 开启）
 - `FRONTEND_ACCESS_KEY`（访问密钥）
+- `FRONTEND_ACCESS_KEYS`（多个访问密钥，逗号/换行分隔；配置后优先，每个密钥一套独立加密凭据）
+- `CREDENTIAL_ENCRYPTION_KEY`（凭据加密密钥，32 字节 hex/base64；不配置时自动生成 `data/credential-key`）
 - `ACCESS_AUTH_WINDOW_MS`（防爆破窗口，默认 `300000`）
 - `ACCESS_AUTH_MAX_ATTEMPTS`（最大失败次数，默认 `8`）
 - `ACCESS_AUTH_LOCK_MS`（锁定时长，默认 `900000`）
@@ -503,9 +512,13 @@ TRUST_PROXY=1
 ```env
 FRONTEND_ACCESS_CONTROL_ENABLED=true
 FRONTEND_ACCESS_KEY=your_secret_key
+# 可选：多用户（每个密钥一套独立凭据）
+# FRONTEND_ACCESS_KEYS=user_a_key,user_b_key
 ```
 
-- 未认证用户自动跳转 `/unlock`
+- 未认证用户自动跳转 `/unlock`；API 调用可用 `X-Access-Key` 请求头或 `?accessKey=` 直接通过
+- 配置 `FRONTEND_ACCESS_KEYS` 后进入**简易多用户**模式：不同访问密钥的 API Key 与凭据相互隔离
+- 设置页保存的 API Key 使用 AES-256-GCM 加密存入 SQLite，不再写浏览器 localStorage；升级后首次打开会自动迁移旧 Key
 - `/uploads/*` 保持公开（火山引擎需回源拉图）
 - 基于 Cookie 的会话（HttpOnly，7 天有效）
 - 密钥自动保存在浏览器 localStorage（72 小时有效），72 小时内再次访问无需手动输入

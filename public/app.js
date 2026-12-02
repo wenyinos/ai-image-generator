@@ -1480,19 +1480,123 @@ function bindPasswordToggle(buttonEl, inputEl) {
 }
 
 // 设置页：按提供商统一保存 API Key（文生图 / 图生图 / 视频生成共用）
+// 设置页：凭据加密保存到服务端（按访问密钥隔离）；输入框不回显明文
+const CREDENTIAL_API = '/api/credentials';
+const CREDENTIAL_MIGRATION_FLAG = 'credentialsServerMigratedV1';
+const credentialSaveTimers = new Map();
+
+function saveServerCredential(provider, value) {
+  return fetch(CREDENTIAL_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider, value }),
+  }).then((res) => {
+    if (!res.ok) throw new Error('凭据保存失败');
+    return res.json();
+  });
+}
+
+function scheduleCredentialSave(timerKey, provider, value) {
+  clearTimeout(credentialSaveTimers.get(timerKey));
+  credentialSaveTimers.set(timerKey, setTimeout(() => {
+    saveServerCredential(provider, value).catch((err) => {
+      showAlert(`保存失败: ${err.message}`);
+    });
+  }, 600));
+}
+
+async function refreshCredentialStatus() {
+  try {
+    const res = await fetch(CREDENTIAL_API);
+    if (!res.ok) return;
+    const { providers = {} } = await res.json();
+    const fieldMap = {
+      settingsDashscopeKey: 'dashscope',
+      settingsOpenaiKey: 'openai',
+      settingsAi778Key: 'ai778',
+      settingsAgnesKey: 'agnes',
+      settingsTeleaiKey: 'teleai',
+      settingsTeleaiAppId: 'teleaiAppId',
+    };
+    Object.entries(fieldMap).forEach(([id, provider]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (providers[provider]) {
+        el.placeholder = '已加密保存（留空保持不变）';
+      } else {
+        el.placeholder = id === 'settingsTeleaiAppId' ? 'X-APP-ID' : '未配置';
+      }
+    });
+    const akEl = document.getElementById('settingsVolcengineAk');
+    const skEl = document.getElementById('settingsVolcengineSk');
+    const volcText = providers.volcengine ? '已加密保存（留空保持不变）' : null;
+    if (akEl) akEl.placeholder = volcText || 'AK...';
+    if (skEl) skEl.placeholder = volcText || 'SK...';
+  } catch (err) { /* 忽略：未登录或网络异常时保持默认占位 */ }
+}
+
+// 旧版本地 Key 一次性迁移到服务端；全部成功后才清除本地副本
+async function migrateLocalCredentials() {
+  if (localStorage.getItem(CREDENTIAL_MIGRATION_FLAG)) return;
+  const payloads = [];
+  ['dashscope', 'openai', 'agnes', 'ai778', 'teleai'].forEach((provider) => {
+    const value = localStorage.getItem(`apiKey_${provider}`);
+    if (value) payloads.push({ provider, value });
+  });
+  const ak = localStorage.getItem('volcengineAk');
+  const sk = localStorage.getItem('volcengineSk');
+  if (ak && sk) payloads.push({ provider: 'volcengine', value: `${ak}:${sk}` });
+  const appId = localStorage.getItem('teleaiAppId');
+  if (appId) payloads.push({ provider: 'teleaiAppId', value: appId });
+  if (payloads.length === 0) {
+    localStorage.setItem(CREDENTIAL_MIGRATION_FLAG, '1');
+    return;
+  }
+  try {
+    for (const item of payloads) {
+      await saveServerCredential(item.provider, item.value);
+    }
+    ['dashscope', 'openai', 'agnes', 'ai778', 'teleai'].forEach((provider) => {
+      localStorage.removeItem(`apiKey_${provider}`);
+    });
+    localStorage.removeItem('volcengineAk');
+    localStorage.removeItem('volcengineSk');
+    localStorage.removeItem('teleaiAppId');
+    localStorage.setItem(CREDENTIAL_MIGRATION_FLAG, '1');
+  } catch (err) {
+    // 保留本地副本，下次打开再试
+  }
+}
+
 document.querySelectorAll('.settings-api-key-input').forEach((el) => {
   const provider = el.dataset.provider;
-  el.value = loadCredential(`apiKey_${provider}`);
+  el.value = '';
   el.addEventListener('input', () => {
-    localStorage.setItem(`apiKey_${provider}`, el.value.trim());
+    scheduleCredentialSave(`key_${provider}`, provider, el.value.trim());
   });
 });
 document.querySelectorAll('.settings-cred-input').forEach((el) => {
-  el.value = loadCredential(el.dataset.cred);
-  el.addEventListener('input', () => {
-    localStorage.setItem(el.dataset.cred, el.value.trim());
-  });
+  el.value = '';
+  const credKey = el.dataset.cred;
+  if (credKey === 'teleaiAppId') {
+    el.addEventListener('input', () => {
+      scheduleCredentialSave('teleaiAppId', 'teleaiAppId', el.value.trim());
+    });
+  }
 });
+// 火山 AK/SK 需同时填写，组合为 AK:SK 保存
+const volcengineAkInput = document.getElementById('settingsVolcengineAk');
+const volcengineSkInput = document.getElementById('settingsVolcengineSk');
+function scheduleVolcengineCredentialSave() {
+  const ak = volcengineAkInput ? volcengineAkInput.value.trim() : '';
+  const sk = volcengineSkInput ? volcengineSkInput.value.trim() : '';
+  if (!ak || !sk) return;
+  scheduleCredentialSave('volcengine', 'volcengine', `${ak}:${sk}`);
+}
+if (volcengineAkInput) volcengineAkInput.addEventListener('input', scheduleVolcengineCredentialSave);
+if (volcengineSkInput) volcengineSkInput.addEventListener('input', scheduleVolcengineCredentialSave);
+
+migrateLocalCredentials().then(refreshCredentialStatus);
 document.querySelectorAll('.settings-toggle-visibility').forEach((btn) => {
   bindPasswordToggle(btn, document.getElementById(btn.dataset.target));
 });

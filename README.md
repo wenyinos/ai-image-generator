@@ -14,6 +14,13 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 
 ## Features
 
+### New in 2.11.0
+- API keys from the Settings page are now **encrypted and stored in SQLite** (AES-256-GCM) instead of browser localStorage
+- Added **lightweight multi-user support**: `FRONTEND_ACCESS_KEYS` accepts multiple access keys, each with its own isolated credential set
+- Key resolution order: request body → encrypted credentials of the current access key → server environment variables; agents no longer need to send a key per request
+- On first load after upgrading, locally stored keys are **migrated automatically** to the server; the local copy is removed only after all migrations succeed
+- Optional `CREDENTIAL_ENCRYPTION_KEY`; when unset, `data/credential-key` (mode 600) is generated automatically — losing it makes stored keys undecryptable
+
 ### New in 2.10.1
 - Added an **English tool-calling Skill** covering text-to-image, image-to-image, video generation, Jimeng image tools, task polling and model lookup; download it from Settings (`/skills/ai-image-generator-skill.md`)
 - The downloaded Skill is **rendered with the deployment's own base URL** (`{{BASE_URL}}` is replaced per request), so no manual URL editing is needed
@@ -105,7 +112,7 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 - Two-column forms and width-capped buttons on wide screens, adaptive page margins on mobile; the last active tab is restored after a refresh
 
 ### Settings Page & Unified Keys (new in 2.0)
-- New "Settings" tab: configure API keys per provider (DashScope / OpenAI / Agnes / AI778 / Volcengine AK+SK) in one place
+- New "Settings" tab: configure API keys per provider (DashScope / OpenAI / Agnes / AI778 / TeleAI / Volcengine AK+SK) in one place; keys are encrypted server-side and scoped to the access key
 - One set of keys shared across text-to-image, image-to-image and video generation; saved to the browser automatically as you type
 - Legacy per-mode key storage is migrated automatically on first load
 - Empty keys still fall back to server-side `.env` variables (unchanged)
@@ -432,6 +439,8 @@ Volcengine request tuning:
 Frontend access control:
 - `FRONTEND_ACCESS_CONTROL_ENABLED` (`true/1` to enable)
 - `FRONTEND_ACCESS_KEY` (the key users must enter)
+- `FRONTEND_ACCESS_KEYS` (multiple access keys, comma/newline separated; takes priority, each key gets its own encrypted credential set)
+- `CREDENTIAL_ENCRYPTION_KEY` (32-byte hex/base64 credential encryption key; auto-generates `data/credential-key` when unset)
 - `ACCESS_AUTH_WINDOW_MS` (throttle window, default `300000`)
 - `ACCESS_AUTH_MAX_ATTEMPTS` (max failures before lock, default `8`)
 - `ACCESS_AUTH_LOCK_MS` (lock duration, default `900000`)
@@ -504,9 +513,13 @@ When enabled, visitors must enter an access key before reaching the app. Brute-f
 ```env
 FRONTEND_ACCESS_CONTROL_ENABLED=true
 FRONTEND_ACCESS_KEY=your_secret_key
+# Optional: multi-user (each key gets an isolated credential set)
+# FRONTEND_ACCESS_KEYS=user_a_key,user_b_key
 ```
 
-- Unauthenticated users are redirected to `/unlock`
+- Unauthenticated users are redirected to `/unlock`; API callers may pass `X-Access-Key` or `?accessKey=` directly
+- With `FRONTEND_ACCESS_KEYS`, the app runs in **lightweight multi-user** mode: API keys and credentials are isolated per access key
+- Keys saved in Settings are encrypted with AES-256-GCM into SQLite instead of browser localStorage; existing local keys migrate automatically on first load after upgrading
 - `/uploads/*` stays public (Volcengine needs to fetch images)
 - Auth is cookie-based (HttpOnly, 7-day expiry)
 - Key is auto-saved in browser localStorage (72-hour TTL); re-visits within 72h skip manual input
