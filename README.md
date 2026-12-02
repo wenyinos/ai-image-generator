@@ -16,6 +16,7 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 
 ### New in 2.10.1
 - Added an **English tool-calling Skill** covering text-to-image, image-to-image, video generation, Jimeng image tools, task polling and model lookup; download it from Settings (`/skills/ai-image-generator-skill.md`)
+- The downloaded Skill is **rendered with the deployment's own base URL** (`{{BASE_URL}}` is replaced per request), so no manual URL editing is needed
 - Access control now accepts an **`X-Access-Key` header** or the **`?accessKey=` query parameter**, so agents can call the API without cookies; the web UI keeps its existing login flow
 - The Skill checks API keys in order: project `.env` → environment variables → ask the user; keys are never persisted
 

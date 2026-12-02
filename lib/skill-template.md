@@ -5,7 +5,7 @@ description: Use when the user needs to generate images, run image-to-image edit
 
 # AI Visual Generator · Tool Skill
 
-This file is the tool-calling entry point, not upstream vendor documentation. Every capability is called through the **site API**. The site base URL defaults to `https://image.wenyinos.com` (referred to as `$BASE`; replace it with your own deployment).
+This file is the tool-calling entry point, not upstream vendor documentation. Every capability is called through the **site API**. The site base URL below is generated from the deployment that served this file: `{{BASE_URL}}` (referred to as `$BASE`).
 
 > Complete the checks in Section 0 first. **The access key is sent with every request; no cookies are used.**
 
@@ -58,7 +58,7 @@ Generation endpoints accept `apiKey` in the request body; it may be omitted when
 ### 0.3 Environment variables used below
 
 ```bash
-BASE="${BASE:-https://image.wenyinos.com}"
+BASE="${BASE:-{{BASE_URL}}}"
 ACCESS_KEY="${ACCESS_KEY:-}"   # from .env or provided by the user
 ```
 

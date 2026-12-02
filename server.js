@@ -218,6 +218,17 @@ app.use((req, res, next) => {
   return res.redirect('/unlock');
 });
 
+// 工具调用 Skill：按当前部署地址动态生成（访问控制支持 X-Access-Key / accessKey 参数）
+app.get('/skills/ai-image-generator-skill.md', async (req, res) => {
+  try {
+    const template = await fs.readFile(path.join(__dirname, 'lib', 'skill-template.md'), 'utf8');
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    res.type('text/markdown; charset=utf-8').send(template.replaceAll('{{BASE_URL}}', baseUrl));
+  } catch (err) {
+    res.status(500).type('text/plain; charset=utf-8').send('Skill template not found');
+  }
+});
+
 app.use(express.static(PUBLIC_DIR));
 
 // 首页
