@@ -200,7 +200,7 @@ let foregroundRecoveryPromise = null;
 let lastForegroundRecoveryAt = 0;
 let activeTaskContext = null;
 // 统一凭证存储键（文生图 / 图生图 / 视频生成共用）
-const SETTINGS_PROVIDERS = ['dashscope', 'volcengine', 'agnes', 'openai', 'ai778'];
+const SETTINGS_PROVIDERS = ['dashscope', 'volcengine', 'agnes', 'openai', 'ai778', 'teleai'];
 
 // 旧版按模式拆分的存储键一次性迁移到统一键
 function migrateLegacyApiKeys() {
@@ -232,6 +232,11 @@ function getStoredApiKey(provider) {
 
 
 const MODELS_T2I = {
+  teleai: [
+    { group: '📡 电信星辰AI', options: [
+      { value: 'Xing-Image2.0', label: 'Xing-Image2.0（文生图）' },
+    ] },
+  ],
   dashscope: [
     { group: '💬 千问 Qwen-Image', options: [
       { value: 'qwen-image-3.0-pro', label: 'qwen-image-3.0-pro (最强)' },
@@ -377,6 +382,7 @@ const T2I_MODEL_HINTS = {
   'qwen-image-2.1-turbo': '千问图片2.1 Turbo：极致性价比，图生图最多 10 张参考图，支持透明通道。',
   'qwen-image-3.0': '千问图片3.0：支持图文指令，10px小字、12国语言清晰渲染，1K/2K。',
   'qwen-image-3.0-pro': '千问图片3.0 Pro：最强版，复杂版面/密集信息/微细节，支持2K。',
+  'Xing-Image2.0': '电信星辰AI：文生图，支持 1~4 张、7 种比例与画面文字渲染。',
   'gpt-image-2': 'GPT Image 2：OpenAI 图像模型，支持文生图和图生图编辑。',
   'image2.5': 'GPT Image 2.5：支持 1K/2K 分辨率，兼顾质量与速度。',
   'tt-image-2.5': 'AI778 按次：¥0.0234/次起，标准版/增强版，1K-4K，支持透明背景。',
@@ -418,6 +424,7 @@ const VIDEO_MODEL_HINTS = {
   'wan3.0-video': '万相3.0 视频：all-in-one，支持文/图生视频、参考、编辑、复刻、驱动，最长30秒。',
   'wan3.0-video-prime': '万相3.0 视频高速版：能力对齐 wan3.0-video，支持文/图生视频、视频生视频，最长30秒，端到端速度显著提升。',
   'jimeng-video-translate': '视频翻译2.0：上传视频URL，选择源语言和目标语言，保留口型和声音翻译。',
+  'Xing-Video2.0': '电信星辰AI 视频：文生视频 / 首帧 / 尾帧，480P/720P，5-15 秒。',
   'jimeng-motion-2.0': '动作模仿2.0：支持多人、非真人，上传人物图+模板视频。',
   'jimeng-motion-1.0': '动作模仿1.0：单人动作模仿。',
   'agnes-video-2.5': 'Agnes Video 2.5：新一代模型，支持 4-12 秒、720P-2K、多宽高比。',
@@ -506,6 +513,8 @@ const AI778_VIDEO_MODELS = [
 // Agnes 档位式尺寸模型（1K-4K + ratio）；2.0 仍为历史精确尺寸写法
 const AGNES_PRESET_MODELS = ['agnes-image-2.1-flash', 'agnes-image-2.5-flash'];
 const AGNES_IMAGE_RATIOS = ['1:1', '3:4', '4:3', '16:9', '9:16', '2:3', '3:2', '21:9'];
+// 电信星辰AI 文生图支持的比例（官方 7 档，无 21:9）
+const TELEAI_IMAGE_RATIOS = ['1:1', '9:16', '16:9', '4:3', '3:4', '2:3', '3:2'];
 
 const MODEL_SIZES = {
   // 万相 2.7
@@ -637,6 +646,10 @@ function renderVideoModelOptions() {
     ] }], savedModel);
   } else if (provider === 'ai778') {
     renderModelOptions(videoModelSelect, [{ group: 'AI778 视频（按次计费）', options: AI778_VIDEO_MODELS }], savedModel);
+  } else if (provider === 'teleai') {
+    renderModelOptions(videoModelSelect, [{ group: '电信星辰AI 视频模型', options: [
+      { value: 'Xing-Video2.0', label: 'Xing-Video2.0（文生/首帧/尾帧）' },
+    ] }], savedModel);
   } else if (provider === 'volcengine') {
     const jimengModels = JIMENG_VIDEO_MODELS[mode] || JIMENG_VIDEO_MODELS.text2video;
     renderModelOptions(videoModelSelect, [{ group: '即梦AI视频模型', options: jimengModels }], savedModel);
@@ -673,18 +686,25 @@ function updateVideoParamOptions() {
   const isHappyhorse = isDashscope && model.startsWith('happyhorse-');
   const isWan30Video = isDashscope && model.startsWith('wan3.0-video');
 
-  const durations = provider === 'volcengine' ? [5, 10] : (isAgnes25 ? [4, 5, 6, 8, 10, 12] : [5, 10, 15]);
+  const isTeleaiVideo = provider === 'teleai';
+  const durations = isTeleaiVideo
+    ? [5, 6, 8, 10, 12, 15]
+    : (provider === 'volcengine' ? [5, 10] : (isAgnes25 ? [4, 5, 6, 8, 10, 12] : [5, 10, 15]));
   renderSelectOptions(videoDuration, durations, (value) => `${value} 秒`);
 
   // happyhorse / wan3.0-video 官方支持 480P
   const is480pCapable = isDashscope && (model.startsWith('happyhorse-') || isWan30Video);
-  const resolutions = isAgnesFlash
-    ? ['720P']
-    : (isAgnes25 ? ['720P', '1080P', '1K', '2K'] : (is480pCapable ? ['480P', '720P', '1080P'] : ['720P', '1080P']));
+  const resolutions = isTeleaiVideo
+    ? ['720P', '480P']
+    : (isAgnesFlash
+      ? ['720P']
+      : (isAgnes25 ? ['720P', '1080P', '1K', '2K'] : (is480pCapable ? ['480P', '720P', '1080P'] : ['720P', '1080P'])));
   renderSelectOptions(videoResolution, resolutions, (value) => value);
 
   let ratios;
-  if (provider === 'volcengine' || isAgnes25) {
+  if (isTeleaiVideo) {
+    ratios = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'];
+  } else if (provider === 'volcengine' || isAgnes25) {
     ratios = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'];
   } else if (isHappyhorse) {
     ratios = ['16:9', '9:16', '1:1', '4:3', '3:4', '4:5', '5:4', '9:21', '21:9'];
@@ -772,8 +792,26 @@ function updateImageRatioGroup() {
   const activeModel = currentMode === 'image2image'
     ? (modelSelectI2I ? modelSelectI2I.value : '')
     : (modelSelect ? modelSelect.value : '');
-  const show = currentMode !== 'video' && activeProvider === 'agnes' && AGNES_PRESET_MODELS.includes(activeModel);
+  const isAgnes = activeProvider === 'agnes' && AGNES_PRESET_MODELS.includes(activeModel);
+  const isTeleai = activeProvider === 'teleai';
+  const show = currentMode !== 'video' && (isAgnes || isTeleai);
   genericRatioGroup.classList.toggle('d-none', !show);
+  if (show && imageRatio) {
+    const ratios = isTeleai ? TELEAI_IMAGE_RATIOS : AGNES_IMAGE_RATIOS;
+    const ratioKey = ratios.join(',');
+    if (imageRatio.dataset.ratioSet !== ratioKey) {
+      const prev = imageRatio.value;
+      imageRatio.innerHTML = '';
+      ratios.forEach((value) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        imageRatio.appendChild(option);
+      });
+      imageRatio.value = ratios.includes(prev) ? prev : ratios[0];
+      imageRatio.dataset.ratioSet = ratioKey;
+    }
+  }
 }
 
 // 官方文档未收录 negative_prompt / prompt_extend 的模型（wan2.7 图像系列、HappyHorse 视频系列、wan3.0-video）：
@@ -1099,6 +1137,7 @@ function updateVideoUiState() {
   const selectedVideoModel = videoModelSelect ? videoModelSelect.value : '';
   const isVolcengineVideoProvider = videoProvider && videoProvider.value === 'volcengine';
   const isAi778VideoProvider = videoProvider && videoProvider.value === 'ai778';
+  const isTeleaiVideoProvider = videoProvider && videoProvider.value === 'teleai';
   // Agnes 2.5 系列在图生视频参考模式同样支持宽高比
   const isAgnes25Selected = videoProvider && videoProvider.value === 'agnes'
     && ['agnes-video-2.5', 'agnes-video-2.5-flash'].includes(selectedVideoModel);
@@ -1137,12 +1176,15 @@ function updateVideoUiState() {
     const volcengineOption = videoProvider.querySelector('option[value="volcengine"]');
     const agnesOption = videoProvider.querySelector('option[value="agnes"]');
     const ai778Option = videoProvider.querySelector('option[value="ai778"]');
+    const teleaiOption = videoProvider.querySelector('option[value="teleai"]');
     const agnesSupported = videoMode && (videoMode.value === 'text2video' || videoMode.value === 'image2video');
     const ai778Supported = videoMode && !isMotion && !isTranslate && !isVideoedit;
+    const teleaiSupported = agnesSupported;
     if (dashscopeOption) dashscopeOption.hidden = isMotion || isTranslate;
     if (volcengineOption) volcengineOption.hidden = isVideoedit || isR2V;
     if (agnesOption) agnesOption.hidden = !agnesSupported;
     if (ai778Option) ai778Option.hidden = !ai778Supported;
+    if (teleaiOption) teleaiOption.hidden = !teleaiSupported;
     if ((isMotion || isTranslate) && videoProvider.value === 'dashscope') {
       videoProvider.value = 'volcengine';
       updateVideoProviderState();
@@ -1157,6 +1199,10 @@ function updateVideoUiState() {
     }
     if (!ai778Supported && videoProvider.value === 'ai778') {
       videoProvider.value = agnesSupported ? 'agnes' : 'dashscope';
+      updateVideoProviderState();
+    }
+    if (!teleaiSupported && videoProvider.value === 'teleai') {
+      videoProvider.value = 'dashscope';
       updateVideoProviderState();
     }
   }
@@ -1253,6 +1299,10 @@ function updateVideoProviderState() {
     ] }], savedModel);
   } else if (provider === 'ai778') {
     renderModelOptions(videoModelSelect, [{ group: 'AI778 视频（按次计费）', options: AI778_VIDEO_MODELS }], savedModel);
+  } else if (provider === 'teleai') {
+    renderModelOptions(videoModelSelect, [{ group: '电信星辰AI 视频模型', options: [
+      { value: 'Xing-Video2.0', label: 'Xing-Video2.0（文生/首帧/尾帧）' },
+    ] }], savedModel);
   } else if (isVolcengine) {
     const videoModeKey = isImageVideo ? 'image2video' : 'text2video';
     renderModelOptions(videoModelSelect, [{ group: '即梦AI视频模型', options: JIMENG_VIDEO_MODELS[videoModeKey] }], savedModel);
@@ -1334,6 +1384,7 @@ async function fetchTaskById(inputEl, typeEl, providerEl) {
   const endpoint = provider === 'volcengine' ? '/api/volcengine-task-status'
     : provider === 'agnes' ? '/api/agnes-task-status'
     : provider === 'ai778' ? '/api/ai778-task-status'
+    : provider === 'teleai' ? '/api/teleai-task-status'
     : '/api/dashscope-task-status';
   const isVolcengine = provider === 'volcengine';
   const apiKey = getStoredApiKey(provider);
@@ -1342,7 +1393,7 @@ async function fetchTaskById(inputEl, typeEl, providerEl) {
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey, taskId, resultType }),
+      body: JSON.stringify({ apiKey, taskId, resultType, appId: loadCredential('teleaiAppId') }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || '查询失败');
@@ -2177,6 +2228,7 @@ async function handleGenerationResult(data, { apiKey, model, resultType, title, 
     const endpoint = data.provider === 'volcengine' ? '/api/volcengine-task-status'
       : data.provider === 'agnes' ? '/api/agnes-task-status'
       : data.provider === 'ai778' ? '/api/ai778-task-status'
+      : data.provider === 'teleai' ? '/api/teleai-task-status'
       : '/api/dashscope-task-status';
     setLoading(true, `${title}：${getTaskStatusText(data.taskStatus)}，任务ID ${data.taskId}`);
     await pollGenerationTask({
@@ -2189,6 +2241,7 @@ async function handleGenerationResult(data, { apiKey, model, resultType, title, 
         resultType,
         mode,
         queryAction: data.queryAction,
+        appId: loadCredential('teleaiAppId'),
       },
       resultType,
       title,
@@ -2470,7 +2523,10 @@ generateBtn.addEventListener('click', async () => {
         parameters: {
           n,
           size,
-          ratio: provider === 'agnes' && AGNES_PRESET_MODELS.includes(model) ? (imageRatio ? imageRatio.value : undefined) : undefined,
+          ratio: provider === 'teleai'
+            ? (imageRatio ? imageRatio.value : undefined)
+            : (provider === 'agnes' && AGNES_PRESET_MODELS.includes(model) ? (imageRatio ? imageRatio.value : undefined) : undefined),
+          appId: provider === 'teleai' ? loadCredential('teleaiAppId') : undefined,
           width: provider === 'volcengine' ? volcengineWidthVal : undefined,
           height: provider === 'volcengine' ? volcengineHeightVal : undefined,
           seed,
@@ -2700,6 +2756,7 @@ if (generateBtnVideo) {
       template_id: isRecameraModel && recameraTemplate ? recameraTemplate.value : undefined,
       camera_strength: isRecameraModel && recameraStrength ? recameraStrength.value : undefined,
       ai778Params: provider === 'ai778' ? collectAI778Params(document.getElementById('ai778ParamsVideo')) : undefined,
+      appId: provider === 'teleai' ? loadCredential('teleaiAppId') : undefined,
     };
     const formData = new FormData();
     formData.append('apiKey', apiKey);
@@ -2718,6 +2775,7 @@ if (generateBtnVideo) {
     const apiEndpoint = provider === 'volcengine' ? '/api/jimeng-video'
       : provider === 'agnes' ? '/api/agnes-video'
       : provider === 'ai778' ? '/api/ai778-video'
+      : provider === 'teleai' ? '/api/teleai-video'
       : '/api/generate-video';
     let activeVideoTaskId = '';
     try {

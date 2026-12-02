@@ -8,11 +8,17 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 
 - Frontend: Bootstrap 5 + vanilla JavaScript (all assets served locally)
 - Backend: Express (Node.js)
-- Providers: **DashScope**, **Volcengine (Jimeng)**, **Agnes AI**, **OpenAI**, **AI778**
+- Providers: **DashScope**, **Volcengine (Jimeng)**, **Agnes AI**, **OpenAI**, **AI778**, **TeleAI (China Telecom)**
 - Local task records: SQLite (`data/video-tasks.sqlite` by default)
 - Storage backup: S3-compatible object storage (Cloudflare R2 / AWS S3 / Aliyun OSS / Tencent COS / MinIO)
 
 ## Features
+
+### New in 2.10.0
+- Added the **TeleAI (China Telecom)** provider, available on both the text-to-image and video pages
+- Integrated **Xing-Image2.0** (text-to-image, 1–4 images, 7 aspect ratios) and **Xing-Video2.0** (text / first-frame / first+last-frame to video, 480P/720P, 5–15s)
+- Authentication uses **API Key + App ID** (`X-APP-ID`); configure both in Settings or via `TELEAI_API_KEY` / `TELEAI_APP_ID`
+- Images use `return_mode=1` pull mode and are polled via `asyncResult/query`; videos are polled via `/v1/tasks/{task_id}`; result paths are prefixed with `aipaas-file/lm`
 
 ### New in 2.9.1
 - Added **qwen-image-2.1-pro** and **qwen-image-2.1-turbo** to the DashScope image provider: text-to-image / image-to-image (up to 10 refs), 512²-2048², transparent output; the 2.1 series does not accept `negative_prompt`; both models are selectable in the text-to-image and image-to-image pickers
@@ -161,6 +167,18 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 - Model parameters are rendered dynamically from `lib/ai778-model-specs.json`: required defaults are filled automatically, and common options (resolution, duration, aspect ratio, quality, version, size, etc.) are selectable per model
 - Image-to-image accepts up to 16 reference images (base64 data URLs are sent via `params.images`); video generation polls the same task-status endpoint
 
+### TeleAI (China Telecom)
+- Frontend API Key + App ID, or `TELEAI_API_KEY` / `TELEAI_APP_ID`
+- Base URL: `https://api-maas.teleai.com.cn` (configurable via `TELEAI_BASE_URL`)
+- **Image** `Xing-Image2.0`: text-to-image, 1–4 images per call, 7 aspect ratios (1:1 / 9:16 / 16:9 / 4:3 / 3:4 / 2:3 / 3:2)
+  - Submit `POST /aipaas/mllm/v1/aiGeneratedImage/multimodal` (`task_id=10001`, `return_mode=1` pull mode)
+  - Poll `GET /aipaas/lm/v1/asyncResult/query?requestId=<seq_id>`
+- **Video** `Xing-Video2.0` (upstream `model` must be `Xing-Video2.1`): text / first-frame / first+last-frame to video, 480P/720P, 5–15s, 6 aspect ratios (text-to-video only)
+  - Submit `POST /aipaas/mllm/v1/xingchenVideoGen/video-synthesis`
+  - Poll `GET /v1/tasks/{task_id}`
+- Results are signed relative paths; the server prefixes `https://api-maas.teleai.com.cn/aipaas-file/lm`
+- Image-to-image is not offered yet; only text-to-image is available
+
 ### HTTP Proxy
 - Set `HTTP_PROXY` (or `HTTPS_PROXY`/`ALL_PROXY`) to route external API calls (OpenAI) through a proxy
 - Example: `HTTP_PROXY=http://127.0.0.1:7890`
@@ -235,6 +253,13 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 | `kling-v3-omni-shouweizhen` | Kling Omni first/last frame | ¥3.0345 | same price |
 | `kling-v3-video` | Kling V3 video | ¥3.414 | same price |
 | `seedance-2.0-anci` | Seedance 2.0 per-call | ¥5.8443 | same price |
+
+**TeleAI (China Telecom)**:
+
+| Model | Type | Notes |
+|---|---|---|
+| `Xing-Image2.0` | Image | Text-to-image, 1–4 images per call, 7 aspect ratios, in-image text rendering |
+| `Xing-Video2.0` | Video | Text / first-frame / first+last-frame to video, 480P/720P, 5–15s (upstream `model` field is `Xing-Video2.1`) |
 
 ## Supported DashScope Video Models
 

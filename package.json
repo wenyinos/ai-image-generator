@@ -1,6 +1,6 @@
 {
   "name": "ai-image-generator",
-  "version": "2.9.1",
+  "version": "2.10.0",
   "description": "AI Image Generator using Alibaba Cloud Model API",
   "main": "server.js",
   "scripts": {

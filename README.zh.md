@@ -8,11 +8,17 @@
 
 - 前端：Bootstrap 5 + 原生 JavaScript（所有资源本地化）
 - 后端：Express (Node.js)
-- Provider：**DashScope**、**火山引擎（即梦）**、**Agnes AI**、**OpenAI**、**AI778**
+- Provider：**DashScope**、**火山引擎（即梦）**、**Agnes AI**、**OpenAI**、**AI778**、**电信星辰AI（TeleAI）**
 - 本地任务记录：SQLite（默认 `data/video-tasks.sqlite`）
 - 存储备份：S3 兼容对象存储（Cloudflare R2 / AWS S3 / 阿里云 OSS / 腾讯云 COS / MinIO）
 
 ## 功能特性
+
+### 2.10.0 新增
+- 新增 **「电信星辰AI」（天翼AI 开放平台）** 渠道，文生图与视频页均可选择
+- 接入 **Xing-Image2.0**（文生图，1~4 张、7 种比例）与 **Xing-Video2.0**（文生/首帧/尾帧，480P/720P，5-15 秒）
+- 鉴权使用 **API Key + App ID**（`X-APP-ID`）；设置页新增两项配置，或使用 `TELEAI_API_KEY` / `TELEAI_APP_ID`
+- 图像走 `return_mode=1` 拉模式，通过 `asyncResult/query` 回查；视频通过 `/v1/tasks/{task_id}` 查询；结果自动拼接 `aipaas-file/lm` 前缀
 
 ### 2.9.1 新增
 - 百炼图片渠道新增 **qwen-image-2.1-pro** 与 **qwen-image-2.1-turbo**：文生图/图生图（最多 10 张参考图），512²-2048²，支持透明通道；2.1 系列不传 `negative_prompt`；两个模型在文生图与图生图下拉中均可选
@@ -159,6 +165,18 @@
 - 15 个按次计费图片模型，均支持文生图与图生图；模型名称旁标注最低价/次起
 - 视频生成页另提供 17 个按次计费视频模型（文生视频、图生视频、参考生视频），模型名称旁标注 ¥/条起
 - 模型参数按 `lib/ai778-model-specs.json` 动态渲染：必填参数自动填默认值，分辨率、时长、比例、画质、版本、尺寸等常用参数可按模型选择
+
+### 电信星辰AI（天翼AI 开放平台）
+- 前端输入 API Key 与 App ID，或配置 `TELEAI_API_KEY` / `TELEAI_APP_ID`
+- 端点：`https://api-maas.teleai.com.cn`（可通过 `TELEAI_BASE_URL` 配置）
+- **图片** `Xing-Image2.0`：文生图，一次 1~4 张，7 种比例（1:1 / 9:16 / 16:9 / 4:3 / 3:4 / 2:3 / 3:2）
+  - 提交 `POST /aipaas/mllm/v1/aiGeneratedImage/multimodal`（`task_id=10001`、`return_mode=1` 拉模式）
+  - 回查 `GET /aipaas/lm/v1/asyncResult/query?requestId=<seq_id>`
+- **视频** `Xing-Video2.0`（上游 model 字段为 `Xing-Video2.1`）：文生视频 / 首帧 / 尾帧，480P/720P，5-15 秒，6 种比例（文生视频时生效）
+  - 提交 `POST /aipaas/mllm/v1/xingchenVideoGen/video-synthesis`
+  - 查询 `GET /v1/tasks/{task_id}`
+- 生成结果为带签名的相对路径，服务端自动拼接 `https://api-maas.teleai.com.cn/aipaas-file/lm` 前缀
+- 图生图（参考图输入）暂未提供，当前仅支持文生图
 - 图生图最多 16 张参考图（base64 data URL 通过 `params.images` 传入）；视频任务使用同一状态查询接口轮询
 
 ### HTTP 代理
@@ -235,6 +253,13 @@
 | `kling-v3-omni-shouweizhen` | 可灵-Omni 首尾帧 | ¥3.0345 | 同价 |
 | `kling-v3-video` | 可灵-V3-video | ¥3.414 | 同价 |
 | `seedance-2.0-anci` | SD 2.0 按次 | ¥5.8443 | 同价 |
+
+**电信星辰AI**：
+
+| 模型 | 类型 | 说明 |
+|---|---|---|
+| `Xing-Image2.0` | 图片 | 文生图，一次 1~4 张，7 种比例，支持画面文字渲染 |
+| `Xing-Video2.0` | 视频 | 文生视频 / 首帧 / 尾帧，480P/720P，5-15 秒（上游 model 字段为 `Xing-Video2.1`） |
 
 ## 支持的 DashScope 视频模型
 
