@@ -12,8 +12,8 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs/promises');
 
-const { PORT, DEBUG, PUBLIC_DIR, UPLOADS_DIR, UPLOAD_FILE_CLEANUP_DELAY_MS, TRUST_PROXY, FRONTEND_ACCESS_CONTROL_ENABLED, FRONTEND_ACCESS_KEY, FRONTEND_ACCESS_KEYS } = require('./lib/config');
-const { createRateLimiter, isAccessAuthorized, resolveAccess, setAccessCookie, clearAccessCookie, checkAccessAuthThrottle, markAccessAuthFailure, clearAccessAuthFailure } = require('./lib/middleware');
+const { PORT, DEBUG, PUBLIC_DIR, UPLOADS_DIR, UPLOAD_FILE_CLEANUP_DELAY_MS, TRUST_PROXY, FRONTEND_ACCESS_CONTROL_ENABLED, FRONTEND_ACCESS_KEYS } = require('./lib/config');
+const { createRateLimiter, resolveAccess, setAccessCookie, clearAccessCookie, checkAccessAuthThrottle, markAccessAuthFailure, clearAccessAuthFailure } = require('./lib/middleware');
 const { runWithUser } = require('./lib/credential-store');
 const crypto = require('crypto');
 
@@ -82,7 +82,8 @@ app.use(express.urlencoded({ extended: false }));
 
 // 访问验证页面
 app.get('/unlock', (req, res) => {
-  if (!FRONTEND_ACCESS_CONTROL_ENABLED || !FRONTEND_ACCESS_KEY || isAccessAuthorized(req)) {
+  // 未启用/未配置任何访问密钥，或已通过校验时回首页；否则展示解锁页
+  if (!FRONTEND_ACCESS_CONTROL_ENABLED || FRONTEND_ACCESS_KEYS.length === 0 || resolveAccess(req).authorized) {
     return res.redirect('/');
   }
   return res.status(200).send(`<!doctype html>

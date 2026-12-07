@@ -20,6 +20,7 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 - Key resolution order: request body → encrypted credentials of the current access key → server environment variables; agents no longer need to send a key per request
 - On first load after upgrading, locally stored keys are **migrated automatically** to the server; the local copy is removed only after all migrations succeed
 - Optional `CREDENTIAL_ENCRYPTION_KEY`; when unset, `data/credential-key` (mode 600) is generated automatically — losing it makes stored keys undecryptable
+- Fixed: with only `FRONTEND_ACCESS_KEYS` configured (no single `FRONTEND_ACCESS_KEY`), `/unlock` and the home page redirected to each other endlessly, making the site unreachable
 
 ### New in 2.10.1
 - Added an **English tool-calling Skill** covering text-to-image, image-to-image, video generation, Jimeng image tools, task polling and model lookup; download it from Settings (`/skills/ai-image-generator-skill.md`)

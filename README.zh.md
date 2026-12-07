@@ -20,6 +20,7 @@
 - Key 解析顺序：请求体 → 当前访问密钥的加密凭据 → 服务端环境变量；Agent 调用无需逐次传入 API Key
 - 升级后首次打开页面会**自动迁移**本地 Key 到服务端，全部成功后才清除本地副本
 - 新增可选 `CREDENTIAL_ENCRYPTION_KEY`；未配置时自动生成 `data/credential-key`（权限 600），该文件丢失后已保存的 Key 无法解密
+- 修复：仅配置 `FRONTEND_ACCESS_KEYS`（未配置单个 `FRONTEND_ACCESS_KEY`）时，`/unlock` 与首页互相重定向导致网站无法打开的问题
 
 ### 2.10.1 新增
 - 新增**工具调用 Skill（英文版）**：覆盖文生图、图生图、视频生成、即梦图片工具、任务查询与模型查询，可在「设置」页下载（`/skills/ai-image-generator-skill.md`）
