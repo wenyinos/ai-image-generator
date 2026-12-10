@@ -23,6 +23,10 @@ const AI778_SPECS_TTL_MS = 24 * 60 * 60 * 1000;
 const providerSelect = document.getElementById('providerSelect');
 const providerSelectI2I = document.getElementById('providerSelectI2I');
 const modelSelect = document.getElementById('modelSelect');
+const openaiCustomModelGroupT2I = document.getElementById('openaiCustomModelGroupT2I');
+const openaiCustomModelT2I = document.getElementById('openaiCustomModelT2I');
+const openaiCustomModelGroupI2I = document.getElementById('openaiCustomModelGroupI2I');
+const openaiCustomModelI2I = document.getElementById('openaiCustomModelI2I');
 const promptInput = document.getElementById('promptInput');
 const generateBtn = document.getElementById('generateBtn');
 const generateBtnI2I = document.getElementById('generateBtnI2I');
@@ -258,6 +262,7 @@ const MODELS_T2I = {
     { group: '🤖 GPT', options: [
       { value: 'gpt-image-2', label: 'GPT Image 2 · ¥0.1/张' },
       { value: 'image2.5', label: 'GPT Image 2.5 (1K/2K) · ¥0.1/张' },
+      { value: '__custom__', label: '自定义模型 ID…' },
     ] },
   ],
   ai778: [
@@ -269,10 +274,13 @@ const MODELS_T2I = {
       { value: 'banana-2.1', label: '纳米香蕉 2.1 按次 · ¥0.1169/次起' },
       { value: 'banana-pro', label: '纳米香蕉 Pro · ¥0.1275/次起' },
       { value: 'banana-2', label: '纳米香蕉 2 · ¥0.1063/次起' },
+      { value: 'banana-3', label: '纳米香蕉 3 按次 · ¥0.1336/次起' },
       { value: 'doubao-seedream-5-5-261028', label: '即梦 5.5 · ¥0.1216/次起' },
       { value: 'doubao-seedream-5-0-pro-260628', label: '即梦 5.0 Pro · ¥0.2732/次起' },
       { value: 'gk-image-2.0', label: 'GK Image 2.0 · ¥0.2505/次起' },
       { value: 'mj_imagine', label: 'Midjourney · ¥0.425/次起' },
+      { value: 'kling-image-v4', label: '可灵生图 4.0 · ¥0.5161/次起' },
+      { value: 'kling-image-v4-long', label: '可灵生图 4.0 长图 · ¥1.9355/次起' },
       { value: 'wan2.7-image', label: '万相 2.7 图像 · ¥0.1518/次起' },
       { value: 'kling-v3-omni', label: '可灵-V3-Omni · ¥0.1822/次起' },
       { value: 'wan2.6-image', label: '万相 2.6 图像 · ¥0.1063/次起' },
@@ -316,6 +324,7 @@ const MODELS_I2I = {
     { group: '🤖 GPT', options: [
       { value: 'gpt-image-2', label: 'GPT Image 2 · ¥0.1/张' },
       // image2.5 未列在图生图：中转的 image2.5 通道仅支持文生图（/images/generations），edits 会被拒
+      { value: '__custom__', label: '自定义模型 ID…' },
     ] },
   ],
   ai778: [
@@ -327,10 +336,13 @@ const MODELS_I2I = {
       { value: 'banana-2.1', label: '纳米香蕉 2.1 按次 · ¥0.1169/次起' },
       { value: 'banana-pro', label: '纳米香蕉 Pro · ¥0.1275/次起' },
       { value: 'banana-2', label: '纳米香蕉 2 · ¥0.1063/次起' },
+      { value: 'banana-3', label: '纳米香蕉 3 按次 · ¥0.1336/次起' },
       { value: 'doubao-seedream-5-5-261028', label: '即梦 5.5 · ¥0.1216/次起' },
       { value: 'doubao-seedream-5-0-pro-260628', label: '即梦 5.0 Pro · ¥0.2732/次起' },
       { value: 'gk-image-2.0', label: 'GK Image 2.0 · ¥0.2505/次起' },
       { value: 'mj_imagine', label: 'Midjourney · ¥0.425/次起' },
+      { value: 'kling-image-v4', label: '可灵生图 4.0 · ¥0.5161/次起' },
+      { value: 'kling-image-v4-long', label: '可灵生图 4.0 长图 · ¥1.9355/次起' },
       { value: 'wan2.7-image', label: '万相 2.7 图像 · ¥0.1518/次起' },
       { value: 'kling-v3-omni', label: '可灵-V3-Omni · ¥0.1822/次起' },
       { value: 'wan2.6-image', label: '万相 2.6 图像 · ¥0.1063/次起' },
@@ -385,6 +397,7 @@ const T2I_MODEL_HINTS = {
   'Xing-Image2.0': '电信星辰AI：文生图，支持 1~4 张、7 种比例与画面文字渲染。',
   'gpt-image-2': 'GPT Image 2：OpenAI 图像模型，支持文生图和图生图编辑。',
   'image2.5': 'GPT Image 2.5：支持 1K/2K 分辨率，兼顾质量与速度。',
+  '__custom__': '自定义模型 ID：填写中转/上游支持的任意图像模型名，文生图与图生图通用。',
   'tt-image-2.5': 'AI778 按次：¥0.0234/次起，标准版/增强版，1K-4K，支持透明背景。',
   'tt-image-2': 'AI778 按次：¥0.0304/次起，旗舰图像模型，文生图+图片编辑。',
   'tt-image-2.6': 'AI778 按次：¥0.0234/次起，支持 SVG 矢量图与 GIF 小动图。',
@@ -392,6 +405,9 @@ const T2I_MODEL_HINTS = {
   'banana-2.1': 'AI778 按次：¥0.1169/次起，1K/2K/4K，最多 14 张参考图，联网搜索生图。',
   'banana-pro': 'AI778 按次：¥0.1275/次起，专业旗舰，最高 4K，多语言海报与复杂排版。',
   'banana-2': 'AI778 按次：¥0.1063/次起，高速版，最高 4K，最多 14 张参考图。',
+  'banana-3': 'AI778 按次：¥0.1336/次起，1K/2K/4K/8K，最多 10 张参考图，联网搜索生图。',
+  'kling-image-v4': 'AI778 按次：¥0.5161/次起，可灵生图 4.0，2K/4K/8K，单图/组图。',
+  'kling-image-v4-long': 'AI778 按次：¥1.9355/次起，可灵生图 4.0 长图，网页/电商长图，1K/2K。',
   'doubao-seedream-5-5-261028': 'AI778 按次：¥0.1216/次起，即梦 5.5，最多 10 张参考图，1K/1.5K/2K。',
   'doubao-seedream-5-0-pro-260628': 'AI778 按次：¥0.2732/次起，即梦 5.0 Pro，最多 10 张参考图，1K/2K。',
   'gk-image-2.0': 'AI778 按次：¥0.2505/次起，写实质感与人物一致性，1K/2K。',
@@ -434,6 +450,7 @@ const VIDEO_MODEL_HINTS = {
   'wan2.6-cankaosheng': 'AI778 按次：¥0.4144/条起；1080P 倍率 ×1.6667。',
   'wan2.6-shouzheng': 'AI778 按次：¥0.4782/条起；1080P 倍率 ×1.6667。',
   'viduq3-cankaosheng': 'AI778 按次：¥0.5222/条起；分辨率倍率 540P×0.5 / 720P×1 / 1080P×1.5。',
+  'gk-video-3': 'AI778 按次：¥0.6072/条起；720P，6/10 秒。',
   'pixverse-c1-cankaosheng': 'AI778 按次：¥0.6912/条起；分辨率倍率 360P×8 / 540P×10 / 720P×13 / 1080P×24（基础价按最低档折算，实际以起价为准）。',
   'pixverse-c1-shouweizhen': 'AI778 按次：¥0.6912/条起；分辨率倍率 360P×8 / 540P×10 / 720P×13 / 1080P×24（基础价按最低档折算，实际以起价为准）。',
   'omni_flash-10s-fl': 'AI778 按次：¥0.7742/条起；分辨率不影响价格。',
@@ -442,10 +459,12 @@ const VIDEO_MODEL_HINTS = {
   'wan2.7-cankaosheng': 'AI778 按次：¥1.3662/条起；1080P 倍率 ×1.6667。',
   'wan2.7-shouweizhen': 'AI778 按次：¥1.3662/条起；1080P 倍率 ×1.6667。',
   'wan2.7-xuxie': 'AI778 按次：¥1.3662/条起；1080P 倍率 ×1.6667。',
+  'magi-2-anci': 'AI778 按次：¥2.7324/条起；1080P，5 秒，支持图片/视频/音频素材。',
   'kling-v3-omni-cankao': 'AI778 按次：¥3.0345/条起；分辨率不影响价格。',
   'kling-v3-omni-shouweizhen': 'AI778 按次：¥3.0345/条起；分辨率不影响价格。',
   'kling-v3-video': 'AI778 按次：¥3.414/条起；分辨率不影响价格。',
   'seedance-2.0-anci': 'AI778 按次：¥5.8443/条起；分辨率不影响价格（一口价按条）。',
+  'seedance-2.5-anci': 'AI778 按次：¥12.5235/条起；720p，5-12 秒，文生/参考生。',
 };
 
 const VIDEO_MODELS = {
@@ -495,6 +514,7 @@ const AI778_VIDEO_MODELS = [
   { value: 'wan2.6-cankaosheng', label: '万相 2.6 参考生 · ¥0.4144/条起 · 1080P×1.67' },
   { value: 'wan2.6-shouzheng', label: '万相 2.6 首帧 · ¥0.4782/条起 · 1080P×1.67' },
   { value: 'viduq3-cankaosheng', label: 'Vidu Q3 参考生 · ¥0.5222/条起 · 1080P×1.5' },
+  { value: 'gk-video-3', label: 'GK-video-3 · ¥0.6072/条起 · 720P 同价' },
   { value: 'pixverse-c1-cankaosheng', label: 'Pix C1 参考生 · ¥0.6912/条起 · 1080P×24' },
   { value: 'pixverse-c1-shouweizhen', label: 'Pix C1 首尾帧 · ¥0.6912/条起 · 1080P×24' },
   { value: 'omni_flash-10s-fl', label: 'Omni Flash 首尾帧 · ¥0.7742/条起 · 分辨率同价' },
@@ -503,10 +523,12 @@ const AI778_VIDEO_MODELS = [
   { value: 'wan2.7-cankaosheng', label: '万相 2.7 参考生 · ¥1.3662/条起 · 1080P×1.67' },
   { value: 'wan2.7-shouweizhen', label: '万相 2.7 首尾帧 · ¥1.3662/条起 · 1080P×1.67' },
   { value: 'wan2.7-xuxie', label: '万相 2.7 视频续写 · ¥1.3662/条起 · 1080P×1.67' },
+  { value: 'magi-2-anci', label: 'MAGI 2 按次 · ¥2.7324/条起 · 1080P 同价' },
   { value: 'kling-v3-omni-cankao', label: '可灵-Omni 参考生 · ¥3.0345/条起 · 分辨率同价' },
   { value: 'kling-v3-omni-shouweizhen', label: '可灵-Omni 首尾帧 · ¥3.0345/条起 · 分辨率同价' },
   { value: 'kling-v3-video', label: '可灵-V3-video · ¥3.414/条起 · 分辨率同价' },
   { value: 'seedance-2.0-anci', label: 'SD 2.0 按次 · ¥5.8443/条起 · 分辨率同价' },
+  { value: 'seedance-2.5-anci', label: 'SD 2.5 按次 · ¥12.5235/条起 · 分辨率同价' },
 ];
 
 // 各模型支持的尺寸选项
@@ -618,6 +640,22 @@ function renderModelOptions(selectElement, groups, selectedValue) {
   if (selectedValue && availableValues.includes(selectedValue)) {
     selectElement.value = selectedValue;
   }
+}
+
+// OpenAI 渠道：模型选择为「自定义模型 ID」时显示输入框
+const OPENAI_CUSTOM_MODEL = '__custom__';
+
+function updateOpenaiCustomModelVisibility() {
+  const t2iCustom = providerSelect && providerSelect.value === 'openai'
+    && modelSelect && modelSelect.value === OPENAI_CUSTOM_MODEL;
+  if (openaiCustomModelGroupT2I) openaiCustomModelGroupT2I.classList.toggle('d-none', !t2iCustom);
+  const i2iCustom = providerSelectI2I && providerSelectI2I.value === 'openai'
+    && document.getElementById('modelSelectI2I') && document.getElementById('modelSelectI2I').value === OPENAI_CUSTOM_MODEL;
+  if (openaiCustomModelGroupI2I) openaiCustomModelGroupI2I.classList.toggle('d-none', !i2iCustom);
+}
+
+function getOpenaiCustomModel(valueInputElement) {
+  return valueInputElement ? valueInputElement.value.trim() : '';
 }
 
 function renderVideoModelOptions() {
@@ -878,6 +916,7 @@ function updateTextProviderState() {
   const savedModel = localStorage.getItem(modelStorageKey);
   renderModelOptions(modelSelect, MODELS_T2I[provider], savedModel);
   updateSizeOptions();
+  updateOpenaiCustomModelVisibility();
   localStorage.setItem('provider', provider);
   if (modelSnapshotGroupT2I) modelSnapshotGroupT2I.classList.toggle('d-none', provider !== 'dashscope');
   renderActiveAI778Params();
@@ -889,6 +928,7 @@ function updateImageProviderState() {
   const savedModel = localStorage.getItem(modelStorageKey);
   renderModelOptions(modelSelectI2I, MODELS_I2I[provider], savedModel);
   setImageApiKeyMeta(provider);
+  updateOpenaiCustomModelVisibility();
   if (currentMode === 'image2image') {
     updateSizeOptionsI2I();
   }
@@ -1238,6 +1278,19 @@ if (localStorage.getItem('watermark') !== null) {
   watermarkToggle.checked = localStorage.getItem('watermark') === 'true';
 }
 
+if (openaiCustomModelT2I) {
+  openaiCustomModelT2I.value = localStorage.getItem('openaiCustomModelT2I') || '';
+  openaiCustomModelT2I.addEventListener('input', () => {
+    localStorage.setItem('openaiCustomModelT2I', openaiCustomModelT2I.value.trim());
+  });
+}
+if (openaiCustomModelI2I) {
+  openaiCustomModelI2I.value = localStorage.getItem('openaiCustomModelI2I') || '';
+  openaiCustomModelI2I.addEventListener('input', () => {
+    localStorage.setItem('openaiCustomModelI2I', openaiCustomModelI2I.value.trim());
+  });
+}
+
 updateTextProviderState();
 updateImageProviderState();
 updateVolcengineUiState();
@@ -1434,6 +1487,7 @@ if (fetchI2ITaskIdBtn) {
 modelSelect.addEventListener('change', () => {
   const provider = providerSelect.value;
   updateSizeOptions();
+  updateOpenaiCustomModelVisibility();
   updateVolcengineUiState();
   localStorage.setItem(getModelStorageKey('text2image', provider), modelSelect.value);
   if (modelHintT2I) modelHintT2I.textContent = T2I_MODEL_HINTS[modelSelect.value] || '输入描述即可生成图片。';
@@ -1443,6 +1497,7 @@ modelSelect.addEventListener('change', () => {
 modelSelectI2I.addEventListener('change', () => {
   const provider = providerSelectI2I.value;
   updateSizeOptionsI2I();
+  updateOpenaiCustomModelVisibility();
   localStorage.setItem(getModelStorageKey('image2image', provider), modelSelectI2I.value);
   setImageApiKeyMeta(provider);
   updateVolcengineUiState();
@@ -2551,7 +2606,14 @@ function displayVideos(videoUrls) {
 generateBtn.addEventListener('click', async () => {
   const provider = providerSelect.value;
   const apiKey = getStoredApiKey(provider);
-  const model = applyModelSnapshot(modelSelect.value, provider, modelSnapshotT2I);
+  let model = applyModelSnapshot(modelSelect.value, provider, modelSnapshotT2I);
+  if (provider === 'openai' && model === OPENAI_CUSTOM_MODEL) {
+    model = getOpenaiCustomModel(openaiCustomModelT2I);
+    if (!model) {
+      showAlert('请输入自定义模型 ID');
+      return;
+    }
+  }
   currentGenContext = { provider, model };
   const prompt = promptInput.value.trim();
   const n = parseInt(imageCount.value, 10);
@@ -3280,7 +3342,14 @@ if (removeMaskImageBtn) {
 generateBtnI2I.addEventListener('click', async () => {
   const provider = providerSelectI2I.value;
   const apiKey = getStoredApiKey(provider);
-  const model = applyModelSnapshot(modelSelectI2I.value, provider, modelSnapshotI2I);
+  let model = applyModelSnapshot(modelSelectI2I.value, provider, modelSnapshotI2I);
+  if (provider === 'openai' && model === OPENAI_CUSTOM_MODEL) {
+    model = getOpenaiCustomModel(openaiCustomModelI2I);
+    if (!model) {
+      showAlert('请输入自定义模型 ID');
+      return;
+    }
+  }
   currentGenContext = { provider, model };
   const prompt = promptInputI2I.value.trim();
   const n = parseInt(imageCount.value, 10);

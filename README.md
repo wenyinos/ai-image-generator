@@ -14,6 +14,11 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 
 ## Features
 
+### New in 2.11.1
+- OpenAI (GPT) provider now supports a **custom model ID** for both text-to-image and image-to-image: pick "custom model ID…" and enter any image model supported by your relay/upstream
+- Added 3 AI778 per-call image models (`banana-3`, `kling-image-v4`, `kling-image-v4-long`) and 3 video models (`gk-video-3`, `magi-2-anci`, `seedance-2.5-anci`); image count 18, video count 20
+- Added `AGENTS.md` documenting the rule that unlock and the main site must share the same access-control logic
+
 ### New in 2.11.0
 - API keys from the Settings page are now **encrypted and stored in SQLite** (AES-256-GCM) instead of browser localStorage
 - Added **lightweight multi-user support**: `FRONTEND_ACCESS_KEYS` accepts multiple access keys, each with its own isolated credential set
@@ -176,8 +181,8 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 - Frontend key or `AI778_API_KEY`
 - Base URL: `https://api.lk888.ai/v1` (configurable via `AI778_BASE_URL`)
 - Uses the platform media protocol: `POST /v1/media/generate`, then polls `GET /v1/skills/task-status?task_id=...`
-- 15 per-call image models; every model supports text-to-image and image-to-image, each with its price shown next to the model name
-- 17 per-call video models are also available in the Video tab (text-to-video, image-to-video, reference-to-video); prices are shown as ¥/video starting price
+- 18 per-call image models; every model supports text-to-image and image-to-image, each with its price shown next to the model name
+- 20 per-call video models are also available in the Video tab (text-to-video, image-to-video, reference-to-video); prices are shown as ¥/video starting price
 - Model parameters are rendered dynamically from `lib/ai778-model-specs.json`: required defaults are filled automatically, and common options (resolution, duration, aspect ratio, quality, version, size, etc.) are selectable per model
 - Image-to-image accepts up to 16 reference images (base64 data URLs are sent via `params.images`); video generation polls the same task-status endpoint
 
@@ -237,10 +242,13 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 | `banana-2.1` | Nano Banana 2.1 per-call, up to 14 refs, web search | ¥0.1169/call |
 | `banana-pro` | Nano Banana Pro, up to 4K | ¥0.1275/call |
 | `banana-2` | Nano Banana 2, up to 4K | ¥0.1063/call |
+| `banana-3` | Nano Banana 3 per-call, 1K/2K/4K/8K, up to 10 refs | ¥0.1336/call |
 | `doubao-seedream-5-5-261028` | Seedream 5.5, 1K/1.5K/2K, up to 10 refs | ¥0.1216/call |
 | `doubao-seedream-5-0-pro-260628` | Seedream 5.0 Pro, up to 10 refs | ¥0.2732/call |
 | `gk-image-2.0` | GK Image 2.0 | ¥0.2505/call |
 | `mj_imagine` | Midjourney | ¥0.425/call |
+| `kling-image-v4` | Kling Image 4.0, 2K/4K/8K, single/series | ¥0.5161/call |
+| `kling-image-v4-long` | Kling Image 4.0 long-form, webpage/ecommerce | ¥1.9355/call |
 | `wan2.7-image` | Wan 2.7 image | ¥0.1518/call |
 | `kling-v3-omni` | Kling V3 Omni | ¥0.1822/call |
 | `wan2.6-image` | Wan 2.6 image | ¥0.1063/call |
@@ -255,6 +263,7 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 | `wan2.6-cankaosheng` | Wan 2.6 reference | ¥0.4144 | 1080P×1.6667 |
 | `wan2.6-shouzheng` | Wan 2.6 first frame | ¥0.4782 | 1080P×1.6667 |
 | `viduq3-cankaosheng` | Vidu Q3 reference | ¥0.5222 | 540P×0.5 / 720P×1 / 1080P×1.5 |
+| `gk-video-3` | GK-video-3 | ¥0.6072 | same price |
 | `pixverse-c1-cankaosheng` | Pix C1 reference | ¥0.6912 | 360P×8 / 540P×10 / 720P×13 / 1080P×24 |
 | `pixverse-c1-shouweizhen` | Pix C1 first/last frame | ¥0.6912 | 360P×8 / 540P×10 / 720P×13 / 1080P×24 |
 | `omni_flash-10s-fl` | Omni Flash first/last frame | ¥0.7742 | same price |
@@ -263,10 +272,12 @@ A production-oriented AI visual generation web app with **text-to-image**, **ima
 | `wan2.7-cankaosheng` | Wan 2.7 reference | ¥1.3662 | 1080P×1.6667 |
 | `wan2.7-shouweizhen` | Wan 2.7 first/last frame | ¥1.3662 | 1080P×1.6667 |
 | `wan2.7-xuxie` | Wan 2.7 video extension | ¥1.3662 | 1080P×1.6667 |
+| `magi-2-anci` | MAGI 2 per-call, image/video/audio assets | ¥2.7324 | same price |
 | `kling-v3-omni-cankao` | Kling Omni reference | ¥3.0345 | same price |
 | `kling-v3-omni-shouweizhen` | Kling Omni first/last frame | ¥3.0345 | same price |
 | `kling-v3-video` | Kling V3 video | ¥3.414 | same price |
 | `seedance-2.0-anci` | Seedance 2.0 per-call | ¥5.8443 | same price |
+| `seedance-2.5-anci` | Seedance 2.5 per-call, 720p, 5-12s | ¥12.5235 | same price |
 
 **TeleAI (China Telecom)**:
 

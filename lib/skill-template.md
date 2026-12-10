@@ -123,7 +123,7 @@ Common `parameters`:
 | provider | Models |
 |---|---|
 | `dashscope` | `qwen-image-3.0-pro`, `qwen-image-3.0`, `qwen-image-2.1-pro`, `qwen-image-2.1-turbo`, `qwen-image-2.0-pro`, `wan2.7-image-pro`, `wan2.7-image`, `wan2.6-image`, `wan2.6-t2i` |
-| `openai` | `gpt-image-2`, `image2.5` (`image2.5` is text-to-image only) |
+| `openai` | `gpt-image-2`, `image2.5`, or **any custom model ID** supported by your upstream relay (pick the "custom model ID" option in the UI) |
 | `agnes` | `agnes-image-2.5-flash`, `agnes-image-2.1-flash`, `agnes-image-2.0-flash` |
 | `ai778` | 15 per-call models (`tt-image-2.5`, `muse-image`, `banana-2.1`, `doubao-seedream-5-5-261028`, ...); parameters and prices from `/api/ai778-model-specs` |
 | `teleai` | `Xing-Image2.0` (text-to-image only) |
